@@ -2,7 +2,11 @@
 
 A custom HVAC zone controller for a **Unico mini-duct system** with multi-zone damper control,
 dehumidification, fresh-air ventilation, current/power monitoring, environmental sensing,
-MQTT telemetry, and a web-based configuration API.
+MQTT telemetry, and a web-based dashboard.
+
+**Open the dashboard:** **`http://192.168.1.197:8000`** from any browser on the home
+Wi-Fi. How to use it, and how to work with this repo, is in
+**[`docs/user-guide.md`](docs/user-guide.md)**.
 
 ## Platform
 
@@ -18,6 +22,7 @@ MQTT telemetry, and a web-based configuration API.
 hvac-controller/
 ├── README.md                        ← this file
 ├── docs/
+│   ├── user-guide.md                ← using the dashboard + working with this repo
 │   ├── system-design.md             ← architecture, pin map, sensor bus, wiring diagram
 │   ├── component-list.md            ← full bill of materials with notes
 │   ├── control-logic.md             ← HVAC control rules (zone arbitration, interlocks)
