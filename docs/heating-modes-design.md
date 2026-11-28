@@ -1,6 +1,7 @@
 # Heating Modes Design
 
-Status: proposed, 2026-11-28. Nothing in this document is implemented yet. The
+Status: proposed, 2026-11-28 (equipment details updated the same day). Nothing in
+this document is implemented yet. The
 current firmware behavior is described in `docs/control-logic.md`; this document
 describes what it should change to. Section 10 lists the decisions that are still
 open.
@@ -42,11 +43,43 @@ Sensors (RS485, via Linux) ──┘                                     └─�
 | Component | Model / serial | Role |
 |-----------|----------------|------|
 | Air handler | Unico, 5 ton, EC (ECM) blower motor. Blower size 4860 (matches the coil). | Indoor blower. Its control board decides blower speed from whichever Unico inputs are energized. |
-| Air handler control board | Assumed to be the Unico S.M.A.R.T. Control Board (SCB), p/n A01469-G03. **Not yet confirmed**: check the part number on the board. | Reads thermostat-style 24 VAC inputs, sets blower airflow, passes Y1/Y2 to the outdoor unit and S1/S2/S3/E to the electric heater. |
+| Air handler control board | Unico S.M.A.R.T. Control Board (SCB), manufactured 2014. | Reads thermostat-style 24 VAC inputs, sets blower airflow, passes Y1/Y2 to the outdoor unit and S1/S2/S3/E to the electric heater. |
 | Indoor coil | Unico M4860CL1-E, SR# 22068-C015425 | Refrigerant coil for the 4860 blower. |
 | Outdoor unit | Bosch IDS 2.0 BOVA-60HDN1-M20G (part 8733952438), SR# 399A-179-002385-8733952438 | 5 ton inverter heat pump, variable-speed compressor and variable-speed outdoor fan. |
-| Electric heat | Electric furnace / heat kit on the Unico (stage count not yet confirmed). | Supplemental heat. Separately breakered from the compressor. |
+| Electric heat | 15 kW, 3-stage electric heater on the Unico (S1, S2, S3). | Supplemental heat. Separately breakered from the compressor. |
 | Controller | Arduino Uno Q (this repo) | Reads thermostats, drives relays to the Unico and the dampers. |
+
+> **SCB revision.** This document uses SCB bulletin 30-039.008 (2025). The installed
+> board is from 2014, so it predates that revision. The terminal functions used here
+> (Y1, Y2, O/B, W/W2, S2, S3, E, airflow per mode) are expected to be the same, but
+> confirm them against the board's own labels and in ECMConfig during commissioning
+> (§9). ECMConfig needs Windows; the bulletin lists XP/7/8 and .NET 3.5 or later.
+
+> **Bosch electric-heat output.** The Bosch can send its own 24 V electric-heat signal
+> below −4 °F. On this install it is **not wired** to the Unico, so the controller is
+> the only thing that turns on electric heat.
+
+### 1.0 Site
+
+| Item | Value |
+|------|-------|
+| Location | Houston, Texas |
+| Conditioned area | About 4,000 sq ft (`docs/control-logic.md` uses ~4,200 sq ft for ventilation sizing) |
+| Climate | Mild winters. Outdoor temperatures below 20 °F are rare and below 10 °F happen only in exceptional freezes. Heating is a small share of the year; cooling and humidity dominate. |
+
+### 1.0.1 Electric heat stages
+
+15 kW is about 51,200 BTU/h in total (1 kW = 3,412 BTU/h). If the three stages are
+equal, each is about 5 kW, or about 17,000 BTU/h. The per-stage split is **assumed,
+not confirmed**: check the heater's nameplate or wiring diagram.
+
+| Stage | Unico input that turns it on | Power (if equal) | Heat (if equal) | Conditions (SCB bulletin) |
+|-------|------------------------------|------------------|-----------------|---------------------------|
+| S1 | W / W2 | ~5 kW | ~17,000 BTU/h | Waits for blower at full speed (fan proving). |
+| S2 | S2 | ~5 kW | ~17,000 BTU/h | Needs S1 present. Does not start the blower. |
+| S3 | S3 | ~5 kW | ~17,000 BTU/h | Only while Y1 or Y2 is present (heat pump running). Does not start the blower. |
+| All three | E | 15 kW | ~51,200 BTU/h | Bypasses staging. |
+| Defrost elements | D (from the Bosch) | — | — | Automatic during defrost; not controlled by the controller. |
 
 > `docs/control-logic.md` and `docs/system-design.md` describe the outdoor unit as
 > "Mitsubishi variable speed compressor". The installed outdoor unit is the Bosch
@@ -122,8 +155,8 @@ rates are energized at the same time. This design avoids depending on it (see §
   the heat produced at minimum speed, pressure keeps rising until the high-pressure
   switch or the discharge-temperature cutout stops the compressor.
 - Below −4 °F outdoor, the Bosch "will provide 24V control to indoor unit energizing
-  electric heat." Whether that output is wired to the Unico on this install is not
-  known (see §10).
+  electric heat." That output is not wired to the Unico on this install (§1), and
+  Houston does not reach −4 °F in practice.
 
 ---
 
@@ -155,6 +188,13 @@ expect normal thermostat on/off cycling in this mode rather than continuous runn
 | 1 | Zone heat | Downstairs (or theater) thermostat calls heat, main thermostat does not | Heat pump only | 450–500 CFM | 8 (downstairs + theater) |
 | 2 | Whole-house heat | Main thermostat calls heat, outdoor ≥ 10 °F | Heat pump only | ~1250 CFM | All |
 | 3 | High heat | Main thermostat calls heat, outdoor < 10 °F | Heat pump + electric heat stage 1 | ~1250 CFM | All |
+
+**Mode 3 in Houston.** At a 10 °F threshold, mode 3 would run only during exceptional
+freezes. The Bosch still delivers about 42,000 BTU/h at 17 °F outdoor (product
+specification Table 9, 70 °F indoor, 1,520 CFM on Bosch's own air handler, used as a
+guide), so the heat pump alone likely carries the house through most Houston cold
+snaps. One electric stage (S1, ~5 kW, ~17,000 BTU/h) on top of that is expected to
+be enough for mode 3; the threshold stays configurable (see §10).
 
 The key idea: because the Bosch sets its own compressor speed from refrigerant
 pressure, the Unico's **Y1 and Y2 inputs become two airflow presets**:
@@ -197,7 +237,7 @@ Controller inputs per mode:
 | `downstairs_damper` | D16 (A2) | Downstairs zone damper | Existing |
 | `fan` | D19 (A5) | Unico G | Existing |
 | `main_damper_close` | D0 (proposed) | **New** damper on the main-house trunk | New relay and damper |
-| `heat_stage2` | D1 (proposed, optional) | Unico S2 (electric heat stage 2) | New relay, only if stage 1 is not enough (see §10) |
+| `heat_stage2` | D1 (proposed, optional) | Unico S2 (electric heat stage 2, ~5 kW) | New relay, only if stage 1 is not enough (see §10). Not planned for the first version. |
 
 Spare MCU pins per `docs/system-design.md`: D0, D1 (Serial1 unused), D20/SDA, SCL.
 D11–D19 are all in use; A0–A5 are D14–D19 and are **not** spare, despite the
@@ -319,8 +359,10 @@ pressure in cooling), so the controller's Y1/Y2 staging no longer adds anything.
 
 Run these on the real system before relying on mode 1:
 
-1. **Confirm the board.** Read the part number on the Unico control board (SCB is
-   A01469-G03) and connect ECMConfig to record the current airflow settings.
+1. **Check the board against the bulletin.** The board is a 2014 SCB. Connect
+   ECMConfig, record the current airflow settings and the board/firmware revision it
+   reports, and confirm the terminal labels (Y1, Y2, O/B, W/W2, S2, S3, E) match §2.1.
+   Also confirm the heater's per-stage kW from its nameplate.
 2. **Zone airflow.** Set Y1 to the chosen CFM. With only Y1 + O/B energized (use the
    HMI input override), confirm in ECMConfig that the blower runs at that airflow.
 3. **Bosch at zone airflow.** With mode 1 running on a mild day (the worst case for
@@ -340,17 +382,25 @@ Run these on the real system before relying on mode 1:
 1. **Does the theater thermostat alone trigger mode 1?** Proposed: yes (either
    downstairs or theater calling heat). Alternative: only downstairs triggers it, and
    the theater is just a bypass.
-2. **Electric heat staging in mode 3.** Stage 1 only (existing D13 wiring), or add S2?
-   Depends on the heat kit's size and stage count, which are not yet confirmed.
-3. **Mode 3 trigger.** Outdoor < 10 °F only, or also when the indoor temperature is
-   not rising fast enough (the current `tempRisingFast` flag)?
-4. **Bosch's own electric heat output below −4 °F.** Is it wired to the Unico? If so,
-   the controller and the Bosch could both control electric heat; decide which one
-   owns it.
-5. **Use of Unico E (all elements).** Proposed: not driven by the controller; kept as a
-   manual emergency path if the heat pump fails.
-6. **Dump outlets.** Add 2–3 always-open outlets, or run zone heat at 400–450 CFM on
+2. **Electric heat staging in mode 3.** Proposed: stage 1 only (existing D13 wiring,
+   ~5 kW) for the first version. The heater is 15 kW in 3 stages, so S2 (D1 relay)
+   and S3 remain available if stage 1 proves too little in a hard freeze.
+3. **Mode 3 trigger.** The requested threshold is outdoor < 10 °F, which in Houston
+   means mode 3 almost never runs. Options: keep 10 °F; raise it to around 20 °F; or
+   trigger on "not keeping up" (the current `tempRisingFast` flag false for some time)
+   while it is below a milder threshold such as 32 °F. The threshold will be a
+   config value either way.
+4. **Use of Unico E (all elements, 15 kW).** Proposed: not driven by the controller;
+   kept as a manual emergency path if the heat pump fails.
+5. **Dump outlets.** Add 2–3 always-open outlets, or run zone heat at 400–450 CFM on
    8 outlets and accept the smaller margin?
+
+Resolved:
+
+- **Bosch's own electric-heat output below −4 °F.** Not wired to the Unico, so the
+  controller is the only owner of electric heat.
+- **Control board.** Unico SCB, 2014.
+- **Electric heater.** 15 kW, 3 stages.
 
 ---
 
