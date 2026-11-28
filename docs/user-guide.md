@@ -217,6 +217,13 @@ ssh arduino@192.168.1.197 "sudo systemctl restart hvac-hmi"
 
 SSH key login is set up from your computer, so no password is needed.
 
+The scripts in `tools/` also log in with your SSH key, but many of them run commands
+with `sudo`, which needs the controller's password. They read it from the
+`HVAC_PASSWORD` environment variable, or from `"controller_password"` in
+`desktop-hmi/config.json` (git-ignored; create it from
+`desktop-hmi/config.json.example`). See `tools/controller_auth.py`. **Never write the
+password into a file that is committed.**
+
 ## 10. Baselines and going back
 
 The tag `baseline-2026-11-27` marks the point where GitHub, your computer and the

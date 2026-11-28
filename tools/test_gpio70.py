@@ -6,7 +6,7 @@ import paramiko, time, threading
 
 HOST = "192.168.1.195"
 USER = "arduino"
-PASS = "piragua827"
+from controller_auth import PASS  # from HVAC_PASSWORD or desktop-hmi/config.json
 
 def ssh_run(client, cmd, timeout=30):
     stdin, stdout, stderr = client.exec_command(cmd, timeout=timeout)
@@ -26,7 +26,7 @@ print("GPIO 70:", out.strip())
 
 # Restart router to get clean state (MCU reset via GPIO 37)
 print("\n=== Restarting router (fresh MCU reset) ===")
-out, _ = ssh_run(client, "echo piragua827 | sudo -S systemctl restart arduino-router 2>&1")
+out, _ = ssh_run(client, f"echo {PASS} | sudo -S systemctl restart arduino-router 2>&1")
 print(out.strip())
 time.sleep(2)
 
@@ -36,7 +36,7 @@ time.sleep(2)
 print("\n=== Holding GPIO 70=1 persistently for 20 seconds ===")
 # Launch gpioset in background to hold GPIO 70=1
 # gpioset without -t will hold the line until the process exits
-out, _ = ssh_run(client, "echo piragua827 | sudo -S bash -c 'nohup gpioset -c /dev/gpiochip1 70=1 &' 2>&1; sleep 1; gpioget -c /dev/gpiochip1 70 2>&1")
+out, _ = ssh_run(client, f"echo {PASS} | sudo -S bash -c 'nohup gpioset -c /dev/gpiochip1 70=1 &' 2>&1; sleep 1; gpioget -c /dev/gpiochip1 70 2>&1")
 print("GPIO hold result:", out.strip())
 
 print("\nWaiting 15 seconds to see if MCU sends $/reset...")
@@ -54,7 +54,7 @@ print("GPIO 70:", out.strip())
 
 # Kill the gpioset process
 print("\n=== Killing gpioset (releasing GPIO 70) ===")
-out, _ = ssh_run(client, "echo piragua827 | sudo -S pkill -f 'gpioset.*70=1' 2>&1; sleep 1; gpioget -c /dev/gpiochip1 70 2>&1")
+out, _ = ssh_run(client, f"echo {PASS} | sudo -S pkill -f 'gpioset.*70=1' 2>&1; sleep 1; gpioget -c /dev/gpiochip1 70 2>&1")
 print(out.strip())
 
 # Also try calling the RPC methods now to see if they registered

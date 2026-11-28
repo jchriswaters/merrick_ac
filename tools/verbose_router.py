@@ -6,7 +6,7 @@ import paramiko, time
 
 HOST = "192.168.1.195"
 USER = "arduino"
-PASS = "piragua827"
+from controller_auth import PASS  # from HVAC_PASSWORD or desktop-hmi/config.json
 
 def ssh_run(client, cmd, timeout=30):
     stdin, stdout, stderr = client.exec_command(cmd, timeout=timeout)
@@ -32,7 +32,7 @@ ExecStart=/usr/bin/arduino-router --unix-port /var/run/arduino-router.sock --ser
 """
 
 print("\n=== Creating verbose override ===")
-cmd = f"""echo piragua827 | sudo -S bash -c '
+cmd = f"""echo {PASS} | sudo -S bash -c '
 mkdir -p {override_dir}
 cat > {override_dir}/verbose.conf << '"'"'EOF'"'"'
 {override_content}
@@ -45,7 +45,7 @@ print(out.strip(), err.strip())
 
 # Restart with verbose
 print("\n=== Restarting router with verbose mode ===")
-out, err = ssh_run(client, "echo piragua827 | sudo -S systemctl restart arduino-router 2>&1")
+out, err = ssh_run(client, f"echo {PASS} | sudo -S systemctl restart arduino-router 2>&1")
 print(out.strip(), err.strip())
 
 print("Waiting 15 seconds for MCU to boot...")
@@ -63,7 +63,7 @@ print(out)
 
 # Remove the verbose override when done
 print("\n=== Cleaning up verbose override ===")
-out, err = ssh_run(client, f"echo piragua827 | sudo -S bash -c 'rm -f {override_dir}/verbose.conf; systemctl daemon-reload; systemctl restart arduino-router; echo done'")
+out, err = ssh_run(client, f"echo {PASS} | sudo -S bash -c 'rm -f {override_dir}/verbose.conf; systemctl daemon-reload; systemctl restart arduino-router; echo done'")
 print(out.strip(), err.strip())
 
 client.close()

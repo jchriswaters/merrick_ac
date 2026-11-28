@@ -25,7 +25,7 @@ import paramiko, sys, os, time, json
 #   3. the hardcoded fallback below
 HOST = "192.168.1.197"
 USER = "arduino"
-PASS = "piragua827"
+from controller_auth import PASS  # from HVAC_PASSWORD or desktop-hmi/config.json
 
 def _load_from_hmi_config():
     global HOST, USER, PASS
@@ -92,7 +92,7 @@ def main():
 
     # Stop router (holds /dev/ttyHS1) so flashing has clean access
     print("\nStopping arduino-router...")
-    ssh_run(c, "echo piragua827 | sudo -S systemctl stop arduino-router 2>&1")
+    ssh_run(c, f"echo {PASS} | sudo -S systemctl stop arduino-router 2>&1")
     time.sleep(1)
 
     # Build and upload an OpenOCD config that does the correct flash sequence:
@@ -119,7 +119,7 @@ shutdown
 
     print("\nFlashing via OpenOCD over SWD...")
     out, _ = ssh_run(c,
-        "cd /opt/openocd && echo piragua827 | sudo -S "
+        f"cd /opt/openocd && echo {PASS} | sudo -S "
         "timeout 90 bin/openocd -d1 -s /opt/openocd "
         "-f openocd_gpiod.cfg -f /tmp/flash.cfg 2>&1",
         timeout=120)
@@ -132,7 +132,7 @@ shutdown
     # That triggers a final MCU reset, at which point Zephyr sees the magic
     # in TAMP_CR1 and loads our sketch.
     print("\nRestarting arduino-router (triggers final MCU reset)...")
-    ssh_run(c, "echo piragua827 | sudo -S systemctl start arduino-router 2>&1")
+    ssh_run(c, f"echo {PASS} | sudo -S systemctl start arduino-router 2>&1")
 
     print("Waiting 12s for MCU boot + Bridge registration...")
     time.sleep(12)

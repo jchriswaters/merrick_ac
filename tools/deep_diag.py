@@ -6,7 +6,7 @@ import paramiko, time
 
 HOST = "192.168.1.195"
 USER = "arduino"
-PASS = "piragua827"
+from controller_auth import PASS  # from HVAC_PASSWORD or desktop-hmi/config.json
 
 def ssh_run(client, cmd, timeout=20):
     stdin, stdout, stderr = client.exec_command(cmd, timeout=timeout)
@@ -31,12 +31,12 @@ print(out)
 
 # 3. Try to run arduino-router with debug/verbose flags
 print("\n=== Router version info ===")
-out, _ = ssh_run(client, "arduino-router --version 2>&1; arduino-router version 2>&1; echo piragua827 | sudo -S arduino-router --version 2>&1")
+out, _ = ssh_run(client, f"arduino-router --version 2>&1; arduino-router version 2>&1; echo {PASS} | sudo -S arduino-router --version 2>&1")
 print(out)
 
 # 4. Check ExecStartPre for arduino-router
 print("\n=== systemctl show arduino-router ===")
-out, _ = ssh_run(client, "echo piragua827 | sudo -S systemctl show arduino-router --no-pager 2>&1 | grep -E 'ExecStart|Exec|reset|gpio|serial|tty'")
+out, _ = ssh_run(client, f"echo {PASS} | sudo -S systemctl show arduino-router --no-pager 2>&1 | grep -E 'ExecStart|Exec|reset|gpio|serial|tty'")
 print(out)
 
 # 5. Check what GPIO the MCU reset is on
@@ -48,7 +48,7 @@ print(out2)
 
 # 6. What does the full service look like (systemctl cat)
 print("\n=== systemctl cat arduino-router ===")
-out, _ = ssh_run(client, "echo piragua827 | sudo -S systemctl cat arduino-router 2>&1")
+out, _ = ssh_run(client, f"echo {PASS} | sudo -S systemctl cat arduino-router 2>&1")
 print(out)
 
 # 7. Check the FULL router log since last boot (look for any $/reset or register)

@@ -5,10 +5,10 @@ import paramiko, time
 
 HOST = "192.168.1.195"
 USER = "arduino"
-PASS = "piragua827"
+from controller_auth import PASS  # from HVAC_PASSWORD or desktop-hmi/config.json
 
 # Script to run on board - holds GPIO 70=1 for 30 sec then reads router log
-board_script = r"""#!/bin/bash
+board_script = fr"""#!/bin/bash
 set -e
 
 echo "=== Starting GPIO 70 hold test ==="
@@ -16,7 +16,7 @@ echo "Current GPIO 70: $(gpioget -c /dev/gpiochip1 70 2>&1)"
 
 # Hold GPIO 70=1 for 30 seconds in background
 # Use timeout so it definitely terminates
-echo "piragua827" | sudo -S timeout 30 gpioset -c /dev/gpiochip1 70=1 &
+echo "{PASS}" | sudo -S timeout 30 gpioset -c /dev/gpiochip1 70=1 &
 GPIOSET_PID=$!
 echo "gpioset PID: $GPIOSET_PID"
 
@@ -58,7 +58,7 @@ def rpc_call(method, msgid=1):
     finally: s.close()
 
 for m in ["get_outputs", "get_inputs"]:
-    print(f"{m}: {rpc_call(m)}")
+    print(f"{{m}}: {{rpc_call(m)}}")
 PYEOF
 
 echo ""
@@ -91,7 +91,7 @@ ssh_run(client, "chmod +x /tmp/gpio_test.sh")
 
 # First restart the router to get a clean state, then run the test
 print("Restarting router and starting GPIO test...")
-out, _ = ssh_run(client, "echo piragua827 | sudo -S systemctl restart arduino-router 2>&1; sleep 2")
+out, _ = ssh_run(client, f"echo {PASS} | sudo -S systemctl restart arduino-router 2>&1; sleep 2")
 print("Router restarted:", out.strip())
 
 # Run the test script

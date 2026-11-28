@@ -162,10 +162,11 @@ These exist today and should be dealt with before any remote command path is add
 2. **The HMI has no login.** It listens on all interfaces on port 8000 and can change
    configuration. It should not be exposed to the internet directly through port
    forwarding.
-3. **Credentials are in the repo.** The controller's SSH password appears in
-   `docs/PROJECT-STATUS.md` and as a default in `desktop-hmi/server.py`. If that password is
-   still valid, rotate it and remove it from both files. If the repository is or may
-   become public, it should also be removed from the git history.
+3. **Credentials were in the repo.** Removed from the current files on 2026-11-28:
+   `docs/PROJECT-STATUS.md`, the default in `desktop-hmi/server.py`, and the `tools/`
+   scripts, which now read it via `tools/controller_auth.py`. The old password is still
+   in the git history of this public repository, so it should be changed on the
+   controller.
 
 ### 3.2 Options
 
@@ -244,8 +245,7 @@ or the authenticated broker.
 | `linux/bridge_daemon.py` | Cloud MQTT credentials and TLS settings; handling for remote commands |
 | `hmi/crowpanel_hvac/config.h` | SSID, passphrase, broker address |
 | `desktop-hmi/config.json.example` | `controller_host` |
-| `desktop-hmi/server.py` | Remove the default SSH password |
-| `docs/PROJECT-STATUS.md` | New addresses; remove the SSH password |
+| `docs/PROJECT-STATUS.md` | New addresses |
 | `docs/ncd-current-monitor.md` | New broker address and network |
 | `docs/deployment.md` | Network setup steps; remote access section |
 | `docs/mqtt-payload-spec.md` | Cloud broker, topics, and credentials model |

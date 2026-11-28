@@ -31,7 +31,7 @@ codebase or pasting a transcript.
 
 | Thing | Value | Notes |
 |---|---|---|
-| Controller SSH | `arduino@192.168.1.197` / pass `piragua827` | IP pinned by DHCP reservation on the router. MAC `14:b5:cd:ea:d3:31`, hostname `MerrickAC`. |
+| Controller SSH | `arduino@192.168.1.197`, SSH key login | Password is not stored in the repo: keep it in `desktop-hmi/config.json` (git-ignored) or `HVAC_PASSWORD`; see `tools/controller_auth.py`. IP pinned by DHCP reservation on the router. MAC `14:b5:cd:ea:d3:31`, hostname `MerrickAC`. |
 | HMI URL | `http://192.168.1.197:8000` | Any browser on the LAN — phone, laptop, tablet. |
 | Linux side | Debian on QRB2210 | runs arduino-router, hvac-bridge, mosquitto, hvac-hmi |
 | MCU | STM32U585, Zephyr + Arduino LLEXT sketch | flashed via `tools/flash_sketch.py` |

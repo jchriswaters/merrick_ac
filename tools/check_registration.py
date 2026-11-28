@@ -5,7 +5,7 @@ import paramiko, time, sys
 
 HOST = "192.168.1.195"
 USER = "arduino"
-PASS = "piragua827"
+from controller_auth import PASS  # from HVAC_PASSWORD or desktop-hmi/config.json
 
 def ssh_run(client, cmd, timeout=20):
     stdin, stdout, stderr = client.exec_command(cmd, timeout=timeout)
@@ -20,7 +20,7 @@ print("Connected.")
 
 # Step 1: restart arduino-router so it issues a fresh MCU GPIO reset
 print("\n=== Restarting arduino-router ===")
-out, err = ssh_run(client, "echo piragua827 | sudo -S systemctl restart arduino-router 2>&1")
+out, err = ssh_run(client, f"echo {PASS} | sudo -S systemctl restart arduino-router 2>&1")
 print(out.strip(), err.strip())
 
 print("Waiting 12 seconds for MCU to boot and register methods...")

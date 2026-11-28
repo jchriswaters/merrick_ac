@@ -1,7 +1,7 @@
 """Check MCU bridge connection status and restart router if needed."""
 import paramiko, sys, time
 
-PASS = 'piragua827'
+from controller_auth import PASS  # from HVAC_PASSWORD or desktop-hmi/config.json
 PROJ = '/home/arduino/hvac-controller/linux'
 
 client = paramiko.SSHClient()

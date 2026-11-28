@@ -7,7 +7,7 @@ import paramiko, socket, time, threading
 
 HOST = "192.168.1.195"
 USER = "arduino"
-PASS = "piragua827"
+from controller_auth import PASS  # from HVAC_PASSWORD or desktop-hmi/config.json
 
 def ssh_run(client, cmd, timeout=20):
     stdin, stdout, stderr = client.exec_command(cmd, timeout=timeout)

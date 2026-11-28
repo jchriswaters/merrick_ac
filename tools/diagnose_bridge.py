@@ -8,7 +8,7 @@ import paramiko, time, sys
 
 HOST = "192.168.1.195"
 USER = "arduino"
-PASS = "piragua827"
+from controller_auth import PASS  # from HVAC_PASSWORD or desktop-hmi/config.json
 
 def ssh_run(client, cmd, timeout=15):
     stdin, stdout, stderr = client.exec_command(cmd, timeout=timeout)
@@ -28,13 +28,13 @@ print(out)
 
 # Step 2: stop hvac-bridge so it doesn't interfere
 print("\n=== Stopping hvac-bridge service ===")
-out, err = ssh_run(client, "echo piragua827 | sudo -S systemctl stop hvac-bridge 2>&1")
+out, err = ssh_run(client, f"echo {PASS} | sudo -S systemctl stop hvac-bridge 2>&1")
 print(out, err)
 time.sleep(1)
 
 # Step 3: restart arduino-router
 print("\n=== Restarting arduino-router ===")
-out, err = ssh_run(client, "echo piragua827 | sudo -S systemctl restart arduino-router 2>&1")
+out, err = ssh_run(client, f"echo {PASS} | sudo -S systemctl restart arduino-router 2>&1")
 print(out, err)
 
 # Step 4: wait for MCU to boot and register
@@ -48,7 +48,7 @@ print(out)
 
 # Step 6: check router status
 print("\n=== ROUTER STATUS ===")
-out, _ = ssh_run(client, "echo piragua827 | sudo -S systemctl status arduino-router --no-pager 2>&1")
+out, _ = ssh_run(client, f"echo {PASS} | sudo -S systemctl status arduino-router --no-pager 2>&1")
 print(out)
 
 # Step 7: try to call get_outputs via the router socket directly

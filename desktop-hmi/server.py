@@ -54,11 +54,13 @@ STATIC_DIR = HERE / "static"
 
 DEFAULT_CONFIG = {
     # Set true when this server runs ON the controller (recommended).
-    # False = laptop/remote mode — requires SSH credentials below.
+    # False = laptop/remote mode — logs in over SSH.  Uses your SSH key;
+    # set "controller_password" in config.json (git-ignored) only if
+    # key login is not set up.  Never put the password in this file.
     "local_mode": False,
     "controller_host": "192.168.1.197",
     "controller_user": "arduino",
-    "controller_password": "piragua827",
+    "controller_password": None,
     "ssh_port": 22,
     "router_socket": "/var/run/arduino-router.sock",
     "mqtt_status_topic": "home/hvac/status",

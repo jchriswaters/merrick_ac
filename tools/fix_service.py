@@ -12,7 +12,7 @@ import paramiko, time
 
 HOST = "192.168.1.195"
 USER = "arduino"
-PASS = "piragua827"
+from controller_auth import PASS  # from HVAC_PASSWORD or desktop-hmi/config.json
 
 def ssh_run(client, cmd, timeout=20):
     stdin, stdout, stderr = client.exec_command(cmd, timeout=timeout)
@@ -27,7 +27,7 @@ print("Connected.")
 
 # Read current config
 print("\n=== Current config ===")
-out, _ = ssh_run(client, "echo piragua827 | sudo -S cat /var/lib/arduino-router/config/10-imola.conf 2>&1")
+out, _ = ssh_run(client, f"echo {PASS} | sudo -S cat /var/lib/arduino-router/config/10-imola.conf 2>&1")
 print(out)
 
 # New config content:
@@ -50,7 +50,7 @@ ExecStopPost=/usr/bin/gpioset -c /dev/gpiochip1 -t0 70=0
 
 # Backup original
 print("\n=== Backing up original config ===")
-out, _ = ssh_run(client, "echo piragua827 | sudo -S cp /var/lib/arduino-router/config/10-imola.conf /var/lib/arduino-router/config/10-imola.conf.bak 2>&1")
+out, _ = ssh_run(client, f"echo {PASS} | sudo -S cp /var/lib/arduino-router/config/10-imola.conf /var/lib/arduino-router/config/10-imola.conf.bak 2>&1")
 print(out.strip())
 
 # Write new config
@@ -60,21 +60,21 @@ with sftp.open("/tmp/10-imola-new.conf", "w") as f:
     f.write(new_config)
 sftp.close()
 
-out, _ = ssh_run(client, "echo piragua827 | sudo -S cp /tmp/10-imola-new.conf /var/lib/arduino-router/config/10-imola.conf 2>&1")
+out, _ = ssh_run(client, f"echo {PASS} | sudo -S cp /tmp/10-imola-new.conf /var/lib/arduino-router/config/10-imola.conf 2>&1")
 print(out.strip())
 
 # Verify
 print("\n=== New config content ===")
-out, _ = ssh_run(client, "echo piragua827 | sudo -S cat /var/lib/arduino-router/config/10-imola.conf 2>&1")
+out, _ = ssh_run(client, f"echo {PASS} | sudo -S cat /var/lib/arduino-router/config/10-imola.conf 2>&1")
 print(out)
 
 # Force systemd to regenerate and restart
 print("\n=== Regenerating systemd and restarting arduino-router ===")
-out, _ = ssh_run(client, "echo piragua827 | sudo -S systemctl daemon-reload 2>&1")
+out, _ = ssh_run(client, f"echo {PASS} | sudo -S systemctl daemon-reload 2>&1")
 print("daemon-reload:", out.strip())
 
 # Kill any remaining gpioset processes
-out, _ = ssh_run(client, "echo piragua827 | sudo -S pkill -f 'gpioset' 2>&1")
+out, _ = ssh_run(client, f"echo {PASS} | sudo -S pkill -f 'gpioset' 2>&1")
 print("pkill gpioset:", out.strip())
 time.sleep(0.5)
 
@@ -85,7 +85,7 @@ print(out)
 
 # Restart router with new config
 print("\n=== Restarting arduino-router with fixed config ===")
-out, _ = ssh_run(client, "echo piragua827 | sudo -S systemctl restart arduino-router 2>&1")
+out, _ = ssh_run(client, f"echo {PASS} | sudo -S systemctl restart arduino-router 2>&1")
 print(out.strip())
 
 print("\nWaiting 15 seconds for MCU to boot and register...")
@@ -142,7 +142,7 @@ print(out)
 
 # Check GPIO state
 print("\n=== GPIO state after fix ===")
-out, _ = ssh_run(client, "echo piragua827 | sudo -S cat /sys/kernel/debug/gpio 2>/dev/null | grep -E '(37|38|70|71)'")
+out, _ = ssh_run(client, f"echo {PASS} | sudo -S cat /sys/kernel/debug/gpio 2>/dev/null | grep -E '(37|38|70|71)'")
 print(out)
 
 client.close()

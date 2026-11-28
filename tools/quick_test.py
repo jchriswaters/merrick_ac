@@ -6,7 +6,7 @@ import paramiko, time
 
 HOST = "192.168.1.195"
 USER = "arduino"
-PASS = "piragua827"
+from controller_auth import PASS  # from HVAC_PASSWORD or desktop-hmi/config.json
 
 def ssh_run(client, cmd, timeout=20):
     stdin, stdout, stderr = client.exec_command(cmd, timeout=timeout)
@@ -26,12 +26,12 @@ print(f"Router PID: {router_pid}")
 
 # Check open fds
 print("\n=== Router open file descriptors ===")
-out, _ = ssh_run(client, f"echo piragua827 | sudo -S ls -la /proc/{router_pid}/fd 2>&1")
+out, _ = ssh_run(client, f"echo {PASS} | sudo -S ls -la /proc/{router_pid}/fd 2>&1")
 print(out)
 
 # Check IO stats for the router (bytes read from serial)
 print("\n=== Router IO stats ===")
-out, _ = ssh_run(client, f"echo piragua827 | sudo -S cat /proc/{router_pid}/io 2>&1")
+out, _ = ssh_run(client, f"echo {PASS} | sudo -S cat /proc/{router_pid}/io 2>&1")
 print(out)
 
 # RPC test

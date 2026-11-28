@@ -1,7 +1,7 @@
 """Test arduino-router-cli RPC calls to the MCU."""
 import paramiko, sys
 
-PASS = 'piragua827'
+from controller_auth import PASS  # from HVAC_PASSWORD or desktop-hmi/config.json
 client = paramiko.SSHClient()
 client.set_missing_host_key_policy(paramiko.AutoAddPolicy())
 client.connect('192.168.1.195', username='arduino', password=PASS, timeout=15)

@@ -4,7 +4,7 @@ Writes the package to the project directory and sets PYTHONPATH in the service.
 """
 import paramiko, sys, time
 
-PASS = 'piragua827'
+from controller_auth import PASS  # from HVAC_PASSWORD or desktop-hmi/config.json
 PROJ = '/home/arduino/hvac-controller/linux'
 
 APP_UTILS_PY = r'''"""
