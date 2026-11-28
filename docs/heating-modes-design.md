@@ -1,0 +1,364 @@
+# Heating Modes Design
+
+Status: proposed, 2026-11-28. Nothing in this document is implemented yet. The
+current firmware behavior is described in `docs/control-logic.md`; this document
+describes what it should change to. Section 10 lists the decisions that are still
+open.
+
+The goal is three heating modes instead of the one heat path the firmware has today:
+
+1. **Zone heat.** Heat pump only, downstairs room plus the theater as a bypass
+   (8 outlets), at reduced airflow.
+2. **Whole-house heat.** Heat pump only, all outlets, normal airflow (> 1000 CFM).
+3. **High heat.** Heat pump plus electric heat, all outlets, when it is very cold
+   outside (below 10 °F).
+
+---
+
+## 0. Terminology: inputs and outputs
+
+The controller sits between the thermostats and the Unico air handler, so the same
+wire can be an output of one device and an input of the next. This document always
+names the device:
+
+| Term | Meaning | Example |
+|------|---------|---------|
+| **Controller input** | A signal the controller reads. Thermostat calls, sensor readings. | Downstairs thermostat W → controller D8 |
+| **Controller output** | A relay the controller drives. | Controller D11 → Unico Y2 |
+| **Unico input** | A terminal on the Unico control board's thermostat terminal block. Every controller output that goes to the Unico lands on one of these. | Unico Y2 |
+| **Unico output** | A terminal the Unico board drives, toward the outdoor unit or the electric heater. | Unico S1 → electric heater stage 1 |
+
+Signal flow:
+
+```
+Thermostats ──► [controller inputs] CONTROLLER [controller outputs] ──► [Unico inputs] UNICO SCB [Unico outputs] ──► Bosch outdoor unit
+Sensors (RS485, via Linux) ──┘                                     └──► dampers                              └──► electric heater
+```
+
+---
+
+## 1. Equipment
+
+| Component | Model / serial | Role |
+|-----------|----------------|------|
+| Air handler | Unico, 5 ton, EC (ECM) blower motor. Blower size 4860 (matches the coil). | Indoor blower. Its control board decides blower speed from whichever Unico inputs are energized. |
+| Air handler control board | Assumed to be the Unico S.M.A.R.T. Control Board (SCB), p/n A01469-G03. **Not yet confirmed**: check the part number on the board. | Reads thermostat-style 24 VAC inputs, sets blower airflow, passes Y1/Y2 to the outdoor unit and S1/S2/S3/E to the electric heater. |
+| Indoor coil | Unico M4860CL1-E, SR# 22068-C015425 | Refrigerant coil for the 4860 blower. |
+| Outdoor unit | Bosch IDS 2.0 BOVA-60HDN1-M20G (part 8733952438), SR# 399A-179-002385-8733952438 | 5 ton inverter heat pump, variable-speed compressor and variable-speed outdoor fan. |
+| Electric heat | Electric furnace / heat kit on the Unico (stage count not yet confirmed). | Supplemental heat. Separately breakered from the compressor. |
+| Controller | Arduino Uno Q (this repo) | Reads thermostats, drives relays to the Unico and the dampers. |
+
+> `docs/control-logic.md` and `docs/system-design.md` describe the outdoor unit as
+> "Mitsubishi variable speed compressor". The installed outdoor unit is the Bosch
+> above. Those docs should be corrected when this design is implemented.
+
+### 1.1 Key limits
+
+| Limit | Value | Source |
+|-------|-------|--------|
+| Unico 4860 blower minimum airflow | 400 CFM | SCB bulletin 30-039.008, Table 14 |
+| Unico 4860 blower maximum airflow | 1500 CFM | SCB bulletin, Table 14 |
+| Unico 4860 default High Cool airflow | 1000 CFM (CFM switch Lo) / 1250 CFM (Hi) | SCB bulletin, Table 1 |
+| Unico outlet design flow | About 42 CFM per 2-inch outlet (derived from 250 CFM/ton and 6 outlets/ton) | Unico Tech Note 110, Unico catalog |
+| Bosch compressor range | 25% to 110% of capacity, 1% steps | BOVA 2.0 product specification |
+| Bosch nominal heating | 56,000 BTU/h | BOVA 2.0 product specification |
+| Bosch minimum heating (derived) | About 14,000 BTU/h (25% of nominal; actual varies with outdoor temperature) | Derived from the two lines above |
+| Bosch heating at low outdoor temps | About 36,000 to 43,000 BTU/h at 7 °F at full airflow | BOVA 2.0 product specification, Table 9 (BVA air handler data, used as a guide) |
+| Bosch heating operating range | −4 °F to 86 °F outdoor | BOVA 2.0 product specification |
+| Bosch high-pressure switch | Opens above 580 PSIG, resets below 435 PSIG | BOVA 2.0 installation instructions §15 |
+| Bosch discharge temperature cutout (heating) | Stops above 221 °F, restarts below 167 °F | BOVA 2.0 installation instructions §15 |
+
+---
+
+## 2. How the equipment responds
+
+### 2.1 Unico SCB: inputs (thermostat terminal block)
+
+These are the terminals the controller's relays connect to. From SCB bulletin
+30-039.008, Table 7.
+
+| Unico input | Blower airflow | Passes to outdoor unit | Electric heat | Notes |
+|-------------|----------------|------------------------|---------------|-------|
+| G | Fan rate (default 50%) | No | No | Overridden by any Y1, Y2, W1, W2 or E call. |
+| Y1 | Low Cool rate (default 75%) | Yes, Y1 | No | Rate is used for low stage in heating or cooling. |
+| Y2 | High Cool rate (default 100%) | Yes, Y2 | No | |
+| O/B | None | Reversing valve signal | No | Set for B (energized in heating) on this install. |
+| W1 | Low Heat rate (default 75%) | **No** | **No** | Blower only. Does not heat on a heat pump system. |
+| W / W2 / S1 | High Heat rate (default 100%) | No | **Stage 1 (S1)** | Heater waits for blower at full speed. |
+| S2 | Does not power the blower | No | Stage 2 (S2) | Needs S1 present. |
+| S3 | Does not power the blower | No | Stage 3 (S3) | Through an NC relay; only with Y1 or Y2 present. |
+| E | Emergency rate (default 100%) | No | **All elements** | Bypasses staging. |
+| C, R | — | — | — | 24 VAC common and power. |
+
+Every airflow rate is a percentage of the High Cool airflow and can be changed
+individually with Unico's ECMConfig program (USB port on the board). Moving the
+CFM switch and cycling power erases custom airflow settings.
+
+The bulletin does **not** say which airflow wins when two inputs with different
+rates are energized at the same time. This design avoids depending on it (see §5).
+
+### 2.2 Unico SCB: outputs (toward the outdoor unit and heater)
+
+| Unico output | Driven by | Goes to |
+|--------------|-----------|---------|
+| Y1, Y2 | Unico Y1, Y2 inputs | Bosch outdoor unit |
+| O/B | Unico O/B input | Bosch reversing valve |
+| S1 | Unico W/W2 input | Electric heater stage 1 |
+| S2 | Unico S2 input | Electric heater stage 2 |
+| S3 | Unico S3 input | Electric heater stage 3 |
+| E | Unico E input | All electric heater elements |
+| Fan (proving) | Closes once the blower is at full speed | Electric heater enable. The heater will not run without it. |
+| D | Defrost signal from the outdoor unit | Electric heater defrost elements (warms air during defrost) |
+
+### 2.3 Bosch outdoor unit
+
+- Takes "the same 24VAC control as any conventional heat pump" (installation
+  instructions §15.1).
+- In heating, "the compressor speed will modulate … relative to condensing pressure."
+  Less indoor airflow means higher condensing pressure, so the compressor slows down.
+  **The Bosch follows the airflow the Unico delivers.** The controller does not need
+  to match compressor speed to airflow.
+- This only works down to the 25% minimum. If the indoor airflow cannot carry away
+  the heat produced at minimum speed, pressure keeps rising until the high-pressure
+  switch or the discharge-temperature cutout stops the compressor.
+- Below −4 °F outdoor, the Bosch "will provide 24V control to indoor unit energizing
+  electric heat." Whether that output is wired to the Unico on this install is not
+  known (see §10).
+
+---
+
+## 3. Airflow and capacity check for zone heat
+
+Zone heat uses 8 outlets: 5 downstairs and 3 in the theater.
+
+Heat carried by the air ≈ 1.08 × CFM × temperature rise. A 40 °F rise is assumed.
+
+| Zone airflow | Heat carried | Against the Bosch minimum (~14,000 BTU/h) |
+|--------------|--------------|--------------------------------------------|
+| 330 CFM (8 outlets at design flow) | ~14,000 BTU/h | At the minimum: risk of high-pressure cycling |
+| 400 CFM (Unico blower floor) | ~17,000 BTU/h | About 20% margin |
+| 500 CFM (8 outlets + 2–3 dump outlets) | ~21,600 BTU/h | About 50% margin |
+
+Conclusion: zone heat works but with little margin on 8 outlets alone. **Recommended:**
+set the zone airflow to 450–500 CFM and add 2–3 always-open dump outlets (hallway or
+stairwell near downstairs), or accept somewhat higher outlet noise at 400–450 CFM.
+
+The downstairs room plus the theater will usually need less than 14,000 BTU/h, so
+expect normal thermostat on/off cycling in this mode rather than continuous running.
+
+---
+
+## 4. Heating mode definitions
+
+| Mode | Name | When | Heat source | Airflow | Outlets |
+|------|------|------|-------------|---------|---------|
+| 1 | Zone heat | Downstairs (or theater) thermostat calls heat, main thermostat does not | Heat pump only | 450–500 CFM | 8 (downstairs + theater) |
+| 2 | Whole-house heat | Main thermostat calls heat, outdoor ≥ 10 °F | Heat pump only | ~1250 CFM | All |
+| 3 | High heat | Main thermostat calls heat, outdoor < 10 °F | Heat pump + electric heat stage 1 | ~1250 CFM | All |
+
+The key idea: because the Bosch sets its own compressor speed from refrigerant
+pressure, the Unico's **Y1 and Y2 inputs become two airflow presets**:
+
+- **Y1 = zone airflow** (Low Cool rate reprogrammed to 450–500 CFM).
+- **Y2 = whole-house airflow** (High Cool rate, unchanged).
+
+---
+
+## 5. Controller I/O per mode
+
+### 5.1 Controller inputs (what the controller reads)
+
+| Controller input | Pin | Source | Used for |
+|------------------|-----|--------|----------|
+| Main thermostat W | D4 | Main thermostat | Selects mode 2 or 3 |
+| Downstairs thermostat W | D8 | Downstairs thermostat | Selects mode 1 |
+| Theater thermostat W | D6 | Theater thermostat | Selects mode 1 (see §10) |
+| Main thermostat Y1, Y2 | D2, D3 | Main thermostat | Cooling only; heat wins if both called |
+| Outdoor temperature | — (RS485 sensor, read by Linux) | Outdoor temp/RH transmitter | Linux computes the mode-3 flag and pushes it as a SensorFlag |
+| `veryColdOutdoor` (new SensorFlag) | — (Bridge RPC from Linux) | `bridge_daemon.py` | True when outdoor < 10 °F (configurable). Replaces the 40 °F `auxHeatNeeded` threshold for heating. |
+
+Controller inputs per mode:
+
+| Controller input | Mode 1: zone heat | Mode 2: whole-house heat | Mode 3: high heat |
+|------------------|-------------------|--------------------------|-------------------|
+| Main thermostat W (D4) | **Off** | **On** | **On** |
+| Downstairs W (D8) or theater W (D6) | **On** (either) | Any | Any |
+| `veryColdOutdoor` flag | Any (ignored) | **False** | **True** |
+
+### 5.2 Controller outputs (what the controller drives)
+
+| Controller output | Pin | Wired to | Status |
+|-------------------|-----|----------|--------|
+| `high_cool` | D11 | Unico Y2 | Existing |
+| `low_cool` | D12 | Unico Y1 | Existing |
+| `high_heat` | D13 | Unico W/W2 (electric heat stage 1) | Existing |
+| `reversing_valve` | D14 (A0) | Unico O/B (B = heating) | Existing |
+| `theater_damper` | D15 (A1) | Theater zone damper | Existing |
+| `downstairs_damper` | D16 (A2) | Downstairs zone damper | Existing |
+| `fan` | D19 (A5) | Unico G | Existing |
+| `main_damper_close` | D0 (proposed) | **New** damper on the main-house trunk | New relay and damper |
+| `heat_stage2` | D1 (proposed, optional) | Unico S2 (electric heat stage 2) | New relay, only if stage 1 is not enough (see §10) |
+
+Spare MCU pins per `docs/system-design.md`: D0, D1 (Serial1 unused), D20/SDA, SCL.
+D11–D19 are all in use; A0–A5 are D14–D19 and are **not** spare, despite the
+"A0–A5 all spare" line in that document's spare-pin table.
+
+Controller outputs per mode (heating):
+
+| Controller output → Unico input | Mode 1: zone heat | Mode 2: whole-house heat | Mode 3: high heat |
+|---------------------------------|-------------------|--------------------------|-------------------|
+| D12 `low_cool` → **Unico Y1** | **On** | Off | Off |
+| D11 `high_cool` → **Unico Y2** | Off | **On** | **On** |
+| D14 `reversing_valve` → **Unico O/B** | **On** (B, heating) | **On** | **On** |
+| D13 `high_heat` → **Unico W/W2** | **Never** | Off | **On** |
+| D1 `heat_stage2` → **Unico S2** (optional) | Never | Off | Optional |
+| D19 `fan` → **Unico G** | On (no effect, Y1 overrides) | On | On |
+| D0 `main_damper_close` → main-house damper | **On (closed)** | Off (open) | Off (open) |
+| D16 `downstairs_damper` | On (open) | On (open) | On (open) |
+| D15 `theater_damper` | **On (open, forced as bypass)** | On (open) | On (open) |
+
+### 5.3 What the equipment then does
+
+| Result | Mode 1 | Mode 2 | Mode 3 |
+|--------|--------|--------|--------|
+| Unico blower | Low Cool (Y1) rate, 450–500 CFM | High Cool (Y2) rate, ~1250 CFM | ~1250 CFM (Y2 and W2 both 100%) |
+| Unico outputs to Bosch | Y1 + O/B | Y2 + O/B | Y2 + O/B |
+| Unico outputs to heater | None | None | S1 (+ S2 if used) + Fan proving |
+| Bosch compressor | Near minimum, ~14k–17k BTU/h | Modulates as needed | Modulates up; full output in deep cold |
+| Electric heat | Off | Off | Stage 1 on (stage 2 optional) |
+
+Mode 3 energizes Y2 and W2 together. Both default to 100% airflow, so it does not
+matter which one the SCB gives priority to. No mode depends on the undocumented
+precedence between inputs with different airflow rates.
+
+---
+
+## 6. Mode selection and safety rules
+
+Evaluated in this order on every control loop:
+
+1. **Main thermostat W on** → mode 3 if `veryColdOutdoor`, otherwise mode 2. All
+   dampers open. Any zone call is served by the whole-house mode.
+2. **Main W off, downstairs W or theater W on** → mode 1.
+3. Otherwise → not heating; existing cooling, dehumidification and idle rules apply.
+
+Rules the firmware must enforce regardless of the above:
+
+| # | Rule | Why |
+|---|------|-----|
+| S1 | `high_heat` (W/W2) and `heat_stage2` (S2) are **never** on unless `high_cool` (Y2) is on. | Electric heat at zone airflow (450–500 CFM) risks tripping the heater's high limit. |
+| S2 | `main_damper_close` is on **only** while `low_cool` (Y1) is on and `high_cool` (Y2) is off. | Closing the main damper at Y2 airflow forces ~1250 CFM through 8 outlets. |
+| S3 | `low_cool` and `high_cool` are never on together. | One airflow preset at a time; avoids the undocumented precedence. |
+| S4 | Mode 1 never uses electric heat, even below 10 °F. | The Bosch still makes ~36k–43k BTU/h at 7 °F, far more than the zone needs. |
+| S5 | Existing mode-reversal interlock (180 s) and mode-reversal-while-running guard stay. | Compressor protection (`docs/control-logic.md`, safety interlocks 2–3). |
+| S6 | The main-house damper must **fail open**: relay energized = closed. | A controller fault or power loss must not leave the house trunk closed. |
+| S7 | Switching between mode 1 and mode 2/3 while running changes Y1↔Y2 directly, with the dampers changing in the same loop: open the main damper *before or with* the Y1→Y2 change, close it only *after* the Y2→Y1 change. | Avoids a moment of full airflow into 8 outlets. |
+
+---
+
+## 7. Effect on cooling
+
+Because Unico Y1 now means "zone airflow", **whole-house cooling must use Y2 only**.
+This loses nothing: the Bosch modulates its own capacity (relative to evaporator
+pressure in cooling), so the controller's Y1/Y2 staging no longer adds anything.
+
+- Rule 5 in `docs/control-logic.md` (Y1 → `low_cool`) changes to Y1 → `high_cool`.
+- The humidity rules (6, 8, 8b) already use `high_cool`, so they are unchanged.
+- The same Y1 + main-damper-closed combination gives **downstairs-only cooling** if
+  that is wanted later. The Bosch's low-pressure protection (below 43.5 PSI for
+  5 minutes) is the cooling-side limit to watch at low airflow.
+
+---
+
+## 8. Required changes
+
+### 8.1 Hardware
+
+- Motorized damper on the main-house supply trunk, wired fail-open (powered = closed).
+- Relay for `main_damper_close` on D0.
+- Optional: relay for `heat_stage2` on D1 to Unico S2.
+- Optional: 2–3 always-open dump outlets near downstairs (§3).
+
+### 8.2 Unico SCB (ECMConfig)
+
+- Low Cool (Y1) airflow: 450–500 CFM (must stay ≥ 400 CFM).
+- High Cool (Y2): unchanged, with the CFM switch on Hi for ~1250 CFM.
+- High Heat (W2): unchanged (100%).
+- Consider enabling the SCB's near-constant duct pressure setting as well.
+- Record the final settings here; flipping the CFM switch and cycling power erases them.
+
+### 8.3 Firmware (`mcu/hvac_controller/hvac_controller.ino`)
+
+- Replace the heat branch (rules 2–4): mode selection per §6 instead of
+  `tempRisingFast` low/high staging and the 40 °F `auxHeatNeeded` rule.
+- Add `mainDamperClose` (and optionally `heatStage2`) to `Outputs`, pin setup,
+  `applyOutputs()`, the `get_outputs` RPC bitmask and the HMI.
+- Add `veryColdOutdoor` to `SensorFlags` and the `set_flags` RPC (argument order
+  must match `push_sensor_flags_to_mcu()` in `bridge_daemon.py`).
+- Theater damper: forced open in mode 1 regardless of the theater thermostat and
+  `theaterEnabled`.
+- Cooling: Y1 or Y2 from the main thermostat → `high_cool` (§7).
+- Enforce rules S1–S7.
+
+### 8.4 Linux side (`linux/bridge_daemon.py`)
+
+- New config key for the high-heat threshold (default 10 °F), with
+  `compute_sensor_flags()` computing `veryColdOutdoor`.
+- Push the new flag; show the new outputs and the active heating mode in the MQTT
+  status and the desktop HMI.
+- Update `sim/hvac_sim.py` scenarios for the three modes and rules S1–S7.
+
+### 8.5 Documentation
+
+- Update `docs/control-logic.md` (rules 2–5, relay table), `docs/system-design.md`
+  (pin table, spare pins, outdoor unit) and `docs/mqtt-payload-spec.md`.
+
+---
+
+## 9. Commissioning tests
+
+Run these on the real system before relying on mode 1:
+
+1. **Confirm the board.** Read the part number on the Unico control board (SCB is
+   A01469-G03) and connect ECMConfig to record the current airflow settings.
+2. **Zone airflow.** Set Y1 to the chosen CFM. With only Y1 + O/B energized (use the
+   HMI input override), confirm in ECMConfig that the blower runs at that airflow.
+3. **Bosch at zone airflow.** With mode 1 running on a mild day (the worst case for
+   minimum speed), run a full thermostat cycle. Watch for Bosch fault code P1
+   (high-pressure switch) or a discharge-temperature stop. If either appears, add
+   dump outlets or raise the Y1 airflow.
+4. **Electric heat.** Energize Y2 + O/B + W2 and confirm the heater stage 1 comes on
+   only after the blower reaches full speed (fan proving).
+5. **Damper sequencing.** Switch mode 1 → mode 2 → mode 1 and confirm the main damper
+   opens before full airflow and closes after it drops (rule S7).
+6. **Fail-open.** Remove controller power and confirm the main damper opens.
+
+---
+
+## 10. Open decisions
+
+1. **Does the theater thermostat alone trigger mode 1?** Proposed: yes (either
+   downstairs or theater calling heat). Alternative: only downstairs triggers it, and
+   the theater is just a bypass.
+2. **Electric heat staging in mode 3.** Stage 1 only (existing D13 wiring), or add S2?
+   Depends on the heat kit's size and stage count, which are not yet confirmed.
+3. **Mode 3 trigger.** Outdoor < 10 °F only, or also when the indoor temperature is
+   not rising fast enough (the current `tempRisingFast` flag)?
+4. **Bosch's own electric heat output below −4 °F.** Is it wired to the Unico? If so,
+   the controller and the Bosch could both control electric heat; decide which one
+   owns it.
+5. **Use of Unico E (all elements).** Proposed: not driven by the controller; kept as a
+   manual emergency path if the heat pump fails.
+6. **Dump outlets.** Add 2–3 always-open outlets, or run zone heat at 400–450 CFM on
+   8 outlets and accept the smaller margin?
+
+---
+
+## Sources
+
+- [Unico S.M.A.R.T. Control Board Installation Instructions, Bulletin 30-039.008](https://unicosystem.com/wp-content/uploads/2026/02/Bulletin-30-039.pdf)
+- [Unico Tech Note 110: Zoning the Unico System](https://unicosystem.com/wp-content/uploads/literatures/technote_110_1999-06.pdf)
+- [Unico 2026 Product Catalog](https://unicosystem.com/wp-content/uploads/2022/08/Unico-2026-Product-Catalog.pdf)
+- [Bosch BOVA 2.0 Installation Instructions](https://www.sidharvey.com/documents/BOVB-60HDN1-M20G_Install.pdf)
+- [Bosch BOVA 2.0 Product Specifications (BOVA36–60)](https://www.budgetheating.com/content/files/downloadables/bova36-60hdn1-m20g%20technical%20specifications.pdf)
+- [ENERGY STAR record, BOVA-60HDN1-M20G](https://device.report/energystar/2533624)

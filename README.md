@@ -58,6 +58,10 @@ hvac-controller/
 - The proposed dedicated HVAC Wi-Fi network and the options for remote access from the
   internet (including an iOS app) are in **`docs/network-and-remote-access.md`**. It is a
   design proposal; nothing in it is implemented yet.
+- The proposed three heating modes (zone heat, whole-house heat, high heat), the
+  installed Unico/Bosch equipment, and the controller input/output map for each mode
+  are in **`docs/heating-modes-design.md`**. It is a design proposal; nothing in it is
+  implemented yet.
 - All sensors and power monitors share a single **RS485 Modbus RTU bus** read by the
   Linux side via a USB-RS485 adapter — the MCU handles digital I/O only (no sensor code).
 - The RS485 bus carries: 2× Eastron SDM120 energy meters + 2× SHT30 temp/humidity sensors.
