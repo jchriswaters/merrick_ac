@@ -150,8 +150,8 @@ The override state is volatile — it clears on MCU reset/power-cycle.
 ## Staleness indicator
 
 Sensor readings (indoor / outdoor / house main) come from the bridge daemon's
-MQTT status, which only refreshes every ~10 s.  If that data is more than
-30 s old (e.g. an MQTT hiccup or the bridge stalling), the affected readings
+status, which refreshes every 10–60 s (slower while the SDM120 meters are
+not answering).  If that data is more than 120 s old (e.g. an MQTT hiccup or the bridge stalling), the affected readings
 dim and show a **STALE** tag — so a frozen number is never mistaken for a
 live-but-unchanged one.
 

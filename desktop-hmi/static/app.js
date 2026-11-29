@@ -13,7 +13,9 @@
 (() => {
   const $ = (id) => document.getElementById(id);
 
-  const STALE_SECONDS = 30;          // sensor data older than this is flagged
+  // The bridge loop takes ~10 s, but ~57 s while the unwired SDM120 meters
+  // time out; flag only after about two missed cycles.
+  const STALE_SECONDS = 120;         // sensor data older than this is flagged
   const CALL_WAIT_WARN_S = 300;      // call without compressor longer than this → warning
   const SAVE_CONFIRM_S = 15;         // wait this long for the controller to echo a saved setting
   const IDLE_RETURN_MS = 3 * 60 * 1000;   // back to Status after this long untouched
@@ -381,7 +383,7 @@
     } else if (sensorsStale(snap)) {
       const age = snap.mqtt_ts && snap.ts ? Math.round(snap.ts - snap.mqtt_ts) : null;
       d.push({ sev: "warn", title: "Sensor readings are stale",
-               detail: (age != null ? `Last update ${age} s ago. ` : "") + "The bridge normally publishes every 10 s." });
+               detail: (age != null ? `Last update ${age} s ago. ` : "") + "The bridge normally updates them at least once a minute." });
     } else {
       if (snap.sensors.indoor_temp_f == null)
         d.push({ sev: "warn", title: "Indoor sensor not reporting", detail: "Indoor temperature and humidity are missing." });

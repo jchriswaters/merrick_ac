@@ -503,14 +503,48 @@ class LocalControllerSession:
 
     # ---- Config from bridge_daemon config file ----
 
+    RETAINED_CONFIG_TTL_S = 30.0
+
+    def _retained_config(self) -> Optional[dict]:
+        """The bridge's retained home/hvac/config message, which (unlike the
+        config file) includes defaults for settings never saved.  Cached so
+        the 1 s poll doesn't spawn mosquitto_sub every cycle."""
+        now = time.time()
+        cached = getattr(self, "_retained_cache", None)
+        if cached and now - cached[0] < self.RETAINED_CONFIG_TTL_S:
+            return cached[1]
+        data = None
+        try:
+            result = subprocess.run(
+                ["mosquitto_sub", "-h", "localhost",
+                 "-t", self.cfg.get("mqtt_config_topic", "home/hvac/config"),
+                 "-C", "1", "-W", "2"],
+                capture_output=True, text=True, timeout=4,
+            )
+            if result.returncode == 0 and result.stdout.strip():
+                data = json.loads(result.stdout)
+        except Exception as exc:
+            log.debug("retained config read failed: %s", exc)
+        self._retained_cache = (now, data)
+        return data
+
     def _read_config_file(self) -> Optional[dict]:
+        data = None
         for path in self.CONFIG_PATHS:
             try:
                 if path.exists():
-                    return json.loads(path.read_text())
+                    data = json.loads(path.read_text())
+                    break
             except Exception as exc:
                 log.debug("Config read %s failed: %s", path, exc)
-        return None
+        # The bridge only writes keys that have been saved, so settings added
+        # later (still at their defaults) are missing from the file.  Fill
+        # them from the retained MQTT config; the file wins where both exist.
+        if data is None or any(f[0] not in data for f in CONFIG_FIELDS):
+            retained = self._retained_config()
+            if isinstance(retained, dict):
+                data = {**retained, **(data or {})}
+        return data
 
     async def mqtt_config(self, timeout: float = 2.0) -> Optional[dict]:
         return await asyncio.get_event_loop().run_in_executor(
