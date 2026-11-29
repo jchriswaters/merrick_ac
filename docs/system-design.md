@@ -91,28 +91,30 @@ LOW when not calling. This is the opposite of the original optocoupler design.
 
 Each output drives one channel of an **8-channel optocoupler isolation module**
 (3.3 V input, NPN open-collector output; two modules installed, 16 channels), which
-drives one **HF41F slim relay module with a 5 VDC coil**. The HF41F needs at least
-3.75 V to pick up, so it cannot be driven from a 3.3 V pin directly. The relay
+drives one **HF41F slim relay module with its coil on the 12 V DC supply**. The coils
+are therefore the **12 VDC** version (HF41F/12; check the marking: a 5 V coil is rated
+7.5 V maximum and would burn out on 12 V). A 3.3 V pin cannot drive the coil directly. The relay
 contacts (11 COM / 14 NO) switch 24 VAC control circuits for the HVAC equipment.
 
 ```
 MCU pin ──► opto INn          opto OUTn ──► relay coil A2 (−)
-            opto IN GND ◄── Uno Q GND        relay coil A1 (+) ◄── +5V
-                                     opto OUT GND ◄── GND
+            opto IN GND ◄── Uno Q GND        relay coil A1 (+) ◄── +12V (12 V PSU)
+                                     opto OUT GND ◄── 12 V PSU GND
 pin HIGH → opto LED on → opto transistor pulls A2 to GND → relay on (active HIGH)
 ```
 
 | Opto module / channel | MCU pin | Relay | Signal |
 |-----------------------|---------|-------|--------|
-| #1 ch 1–3 | D11, D12, D13 | HF41F 5 V | high_cool, low_cool, high_heat |
-| #1 ch 4–8 | D14–D18 (A0–A4) | HF41F 5 V | reversing_valve, theater_damper, downstairs_damper, vent_open, dehumidifier_on |
-| #2 ch 1 | D19 (A5) | HF41F 5 V | fan_on |
-| #2 ch 2 (planned) | D0 | spare HF41F 5 V, must be 1 Form C | main_damper_close |
+| #1 ch 1–3 | D11, D12, D13 | HF41F 12 V | high_cool, low_cool, high_heat |
+| #1 ch 4–8 | D14–D18 (A0–A4) | HF41F 12 V | reversing_valve, theater_damper, downstairs_damper, vent_open, dehumidifier_on |
+| #2 ch 1 | D19 (A5) | HF41F 12 V | fan_on |
+| #2 ch 2 (planned) | D0 | spare HF41F 12 V, must be 1 Form C | main_damper_close |
 | #2 ch 3–8 | — | — | spare |
 
 The channel order above is the logical order; label the real terminals when you
-next open the enclosure. HF41F 5 VDC coil: 147 Ω, about 34 mA (170 mW), pick-up
-3.75 V max, drop-out 0.25 V min, 7.5 V max. Nine relays draw about 0.31 A from +5V.
+next open the enclosure. HF41F 12 VDC coil (datasheet): 848 Ω, about 14 mA
+(170 mW), pick-up 9.0 V max, drop-out 0.6 V min, 18 V max. Nine relays draw about
+0.13 A from the 12 V supply.
 
 > **Pin numbering ⚠️:** the sketch uses Arduino digital pin *numbers* 11–19.
 > On the Uno Q (confirmed from the board's device-tree `digital-pin-gpios`
@@ -141,10 +143,10 @@ D0 uses the spare (10th) output relay on optocoupler #2 channel 2; it must be th
 Serial1 pins; the sketch never starts Serial1 and the Bridge uses lpuart1, so they
 are free for GPIO.
 
-**Relay power note:** relay coil A1 (+) is fed from +5V (assumed to be the Uno Q 5V
-pin — check), and the optocoupler outputs sink each coil's A2 (−) to ground. The
+**Relay power note:** relay coil A1 (+) is fed from the **12 V DC supply**, and the
+optocoupler outputs sink each coil's A2 (−) to the 12 V supply's ground. The
 optocoupler input side shares the Uno Q GND, so the MCU pins only ever see 3.3 V
-logic. Each relay module should have a flyback diode across its coil (most slim
+logic. The Uno Q 5V pin is not used. Each relay module should have a flyback diode across its coil (most slim
 relay modules do; check).
 
 **CRITICAL SAFETY INTERLOCKS (enforced in firmware):**
@@ -185,7 +187,7 @@ AC mains ──► 12V DIN-rail PSU (2A)
                 └──► RS485 SHT30 sensor power (V+ red, V- green)
                        via 4-conductor shielded cable to each sensor
 
-Uno Q 5V pin  ──► Output relay coils A1 (+), 9 × HF41F 5 V (~0.31 A total)
++12V row     ──► Output relay coils A1 (+), 9 × HF41F 12 V (~0.13 A total)
                   (coil A2 (−) is switched to GND by the optocoupler outputs)
 Uno Q 3.3V pin ──► Input relay contacts (terminal 11; terminal 14 → MCU input pin)
 
@@ -197,9 +199,8 @@ SDM120 energy meters ──► powered from AC mains circuits they monitor (no 1
 - The VIN pin accepts 7–24V DC. 12V is recommended — keeps the onboard regulator cool.
 - Do **not** connect both VIN and USB-C simultaneously as primary power sources.
   USB-C can remain connected for serial monitoring during commissioning.
-- The 5V pin is shared between the Linux processor and the output relay coils. If
-  instability occurs when multiple relays are active, feed the relay +5V bus from a
-  dedicated 5V supply (GND common with the Uno Q).
+- The output relay coils run from the 12 V supply, so they do not load the Uno Q's
+  5V rail (which also powers the Linux processor).
 - Input relay contacts are galvanically isolated from 24VAC — 3.3V on the contact
   side is the only voltage that reaches the MCU input pins.
 - **Why the powered USB hub is required:** when the Uno Q runs on VIN (not USB-C

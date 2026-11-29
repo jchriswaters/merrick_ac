@@ -114,8 +114,8 @@ map: `docs/system-design.md` §3 and `docs/wiring-diagram.svg`.
 
 | Qty | Component | Notes |
 |-----|-----------|-------|
-| 2 | **8-channel optocoupler isolation module** (installed; Amazon B08LYQQ7X6) | 3.3 V input side (IN1–8, GND common with the Uno Q), NPN open-collector output side that pulls each relay coil's A2 (−) to GND when the input is HIGH. Module #1: D11–D18. Module #2: ch 1 = D19 (fan), ch 2 = D0 (main-house damper, planned), ch 3–8 spare. Terminal names and the 3.3 V input variant: confirm against the module. |
-| 10 | **Slim relay module, Hongfa HF41F relay, 5 VDC coil** (installed: 9 wired + 1 spare) | Coil A1 (+) → +5V, A2 (−) → optocoupler output. 5 VDC coil: 147 Ω, about 34 mA (170 mW), pick-up 3.75 V max (so it cannot run from 3.3 V directly). Contacts: 11 COM, 14 NO (12 NC on 1 Form C), 6 A 250 VAC. The spare is reserved for the main-house damper on D0 and must be the **1 Form C** (SPDT, "Z") version, because the damper uses both NC and NO. Part of the same lot of 20 as the input relays. |
+| 2 | **8-channel optocoupler isolation module** (installed; Amazon B08LYQQ7X6) | 3.3 V input side (IN1–8, GND common with the Uno Q), NPN open-collector output side that pulls each relay coil's A2 (−) to the 12 V supply's GND when the input is HIGH. Module #1: D11–D18. Module #2: ch 1 = D19 (fan), ch 2 = D0 (main-house damper, planned), ch 3–8 spare. Terminal names and the 3.3 V input variant: confirm against the module. |
+| 10 | **Slim relay module, Hongfa HF41F relay, 12 VDC coil** (installed: 9 wired + 1 spare) | Coil A1 (+) → +12V (the 12 V DC supply), A2 (−) → optocoupler output. 12 VDC coil: 848 Ω, about 14 mA (170 mW), pick-up 9.0 V max, 18 V max. **Confirm the relays are marked for 12 V**: the 5 V version is rated 7.5 V max. Contacts: 11 COM, 14 NO (12 NC on 1 Form C), 6 A 250 VAC. The spare is reserved for the main-house damper on D0 and must be the **1 Form C** (SPDT, "Z") version, because the damper uses both NC and NO. Part of the same lot of 20 as the input relays. |
 
 ---
 
@@ -128,7 +128,7 @@ existing HVAC thermostat wiring — no AC-DC conversion module required.
 
 | Qty | Component | Notes |
 |-----|-----------|-------|
-| 1 | **12VDC DIN-rail PSU, 2A** | Powers: Uno Q VIN pin and RS485 temp/humidity sensors. The Arduino's onboard regulator derives 5V (for output relay coils) and 3.3V (for logic and input relay contacts) from this 12V input. Search: *"Mean Well HDR-30-12"* or *"Mean Well DR-30-12"* (~$15–20). **Note:** Monitor for instability if many output relays are active simultaneously — the 5V rail is shared with the Linux processor. If brownouts occur, feed the output relay +5V bus from a separate 5V supply (common GND). |
+| 1 | **12VDC DIN-rail PSU, 2A** | Powers: Uno Q VIN pin, the 9 output relay coils (~0.13 A) and RS485 temp/humidity sensors. The Arduino's onboard regulator derives 3.3V (for logic and input relay contacts) from this 12V input. Search: *"Mean Well HDR-30-12"* or *"Mean Well DR-30-12"* (~$15–20). The output relay coils run from this supply, not the Uno Q 5V pin. |
 
 ---
 

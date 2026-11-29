@@ -14,7 +14,7 @@ parts = []
 C = {
     "v33": "#1f6fd1",      # 3.3 V logic / input signals
     "v5": "#c62828",       # 5 V
-    "v12": "#ef6c00",      # 12 V DC
+    "v12": "#a67c00",      # 12 V DC (amber, distinct from output orange)
     "gnd": "#212121",
     "vac": "#7b1fa2",      # 24 VAC
     "out": "#e65100",      # MCU output signal
@@ -86,7 +86,7 @@ rect(lx, ly, 540, 150, rx=8)
 text(lx + 14, ly + 24, "Legend", size=15, weight="bold")
 items = [
     ("+3.3 V / MCU input signal", C["v33"], None), ("MCU output signal (3.3 V logic)", C["out"], None),
-    ("+5 V (relay coils)", C["v5"], None), ("+12 V DC", C["v12"], None),
+    ("+5 V", C["v5"], None), ("+12 V DC (incl. output relay coils)", C["v12"], None),
     ("Ground / DC return", C["gnd"], None), ("24 VAC control wiring", C["vac"], None),
     ("RS485 A+ (solid) / B− (dashed)", C["rs485"], None), ("USB / video", C["usb"], None),
 ]
@@ -249,8 +249,8 @@ poly([(x0, RY["D0"]), (x0 + 50, RY["D0"]), (x0 + 50, DRY - 50)], C["out"], dash=
 flag(x0 + 32, DRY - 40, "D0", C["out"])
 text(x0 + 72, DRY - 36, "→ opto #2 IN2 (left)", size=10.5, fill=C["out"])
 rect(IRX, DRY - 20, IRW, 92, rx=4, dash="5 4", stroke=C["planned"])
-text(IRX + IRW / 2, DRY - 3, "spare HF41F (5 V, 1 Form C)", size=11.5, anchor="middle", weight="bold")
-for i, (t, net, col) in enumerate((("A1+", "+5V", C["v5"]), ("A2−", "DMP-A2", C["out"]))):
+text(IRX + IRW / 2, DRY - 3, "spare HF41F (12 V, 1 Form C)", size=11.5, anchor="middle", weight="bold")
+for i, (t, net, col) in enumerate((("A1+", "+12V", C["v12"]), ("A2−", "DMP-A2", C["out"]))):
     yy = DRY + 30 + i * 22
     text(IRX + 6, yy + 4, t, size=9.5, fill=C["dim"], mono=True)
     line(IRX, yy, IRX - 20, yy, col, w=1.6, dash="6 4")
@@ -292,7 +292,7 @@ text(OPX + OPW / 2, 387, "8-ch, 3.3 V in → NPN sink out", size=10.5, anchor="m
 rect(OPX, 778, OPW, 54, rx=6, stroke=C["out"])
 text(OPX + OPW / 2, 848, "Optocoupler #2 (ch 3–8 spare)", size=11, anchor="middle", weight="bold")
 text(SRX + SRW / 2, 372, "HF41F slim relays", size=13, anchor="middle", weight="bold")
-text(SRX + SRW / 2, 387, "5 VDC coil · 6 A contacts", size=10.5, anchor="middle", fill=C["dim"])
+text(SRX + SRW / 2, 387, "12 VDC coil · 6 A contacts", size=10.5, anchor="middle", fill=C["dim"])
 
 for i, (p_, sig, tgt, kind) in enumerate(out_rows):
     yy = OY[p_]
@@ -306,8 +306,8 @@ for i, (p_, sig, tgt, kind) in enumerate(out_rows):
     else:
         line(LX - 8, yy, OPX + OPW, yy, C["out"])
     line(OPX, yy + 5, SRX + SRW, yy + 5, C["out"], w=1.8)
-    line(V5BUS, yy - 5, SRX + SRW, yy - 5, C["v5"], w=1.6)
-    dot(V5BUS, yy - 5, C["v5"], 3)
+    line(V5BUS, yy - 5, SRX + SRW, yy - 5, C["v12"], w=1.6)
+    dot(V5BUS, yy - 5, C["v12"], 3)
     rect(SRX, yy - 12, SRW, 24, rx=3)
     text(SRX + SRW - 5, yy - 1.5, "A1+", size=9, anchor="end", fill=C["dim"], mono=True)
     text(SRX + SRW - 5, yy + 9, "A2−", size=9, anchor="end", fill=C["dim"], mono=True)
@@ -338,19 +338,20 @@ text(OPX + OPW / 2, LY["+5V"] + 18, "same wiring, common GND", size=10, anchor="
 text(OPX + OPW / 2, LY["GND2"] + 6, "terminal names: verify", size=10, anchor="middle", fill=C["dim"], italic=True)
 
 # header power pins as net labels
-for nm, col, net in (("+5V", C["v5"], "+5V"), ("+3V3", C["v33"], "+3V3"), ("VIN", C["v12"], "+12V"), ("GND2", C["gnd"], "GND")):
+text(LX + 104, LY["+5V"] + 4.5, "not used", size=11, fill="#b2dfdb", italic=True)
+for nm, col, net in (("+3V3", C["v33"], "+3V3"), ("VIN", C["v12"], "+12V"), ("GND2", C["gnd"], "GND")):
     line(LX - 8, LY[nm], LX - 40, LY[nm], col)
     flag(LX - 42, LY[nm], net, col, anchor="end")
 
-# +5 V bus to relay coils, R bus to relay COM
-line(V5BUS, 400, V5BUS, OY["A5 D19"] - 5, C["v5"], w=2.6)
-flag(V5BUS - 18, 390, "+5V", C["v5"])
+# +12 V bus to relay coils (from the 12 V supply), R bus to relay COM
+line(V5BUS, 400, V5BUS, OY["A5 D19"] - 5, C["v12"], w=2.6)
+flag(V5BUS - 22, 390, "+12V", C["v12"])
 line(RBUS, 384, RBUS, OY["A5 D19"] - 5, C["vac"], w=2.6)
-flag(RBUS - 32, 376, "24VAC R", C["vac"])
+flag(RBUS + 4, 376, "24VAC R", C["vac"], anchor="end")
 
 text(FX, 884, "Output chain: pin HIGH → opto LED on → opto transistor pulls coil A2 to GND → relay on.", size=11.5, fill=C["out"], weight="bold")
-text(FX, 900, "Active HIGH, as the firmware drives it. HF41F 5 V coil ≈ 34 mA (147 Ω); 9 relays ≈ 0.31 A on +5V.", size=11.5, fill=C["out"])
-text(FX, 916, "+5V source assumed = Uno Q 5V pin (verify). Flyback diode across each coil on the module: verify.", size=11.5, fill=C["dim"])
+text(FX, 900, "Active HIGH, as the firmware drives it. Coils on the 12 V supply: HF41F/12 ≈ 14 mA (848 Ω); 9 ≈ 0.13 A.", size=11.5, fill=C["out"])
+text(FX, 916, "Relays must be the 12 VDC-coil version (a 5 V coil is rated 7.5 V max) — check marking. Flyback diode: verify.", size=11.5, fill="#c62828")
 
 # Field: Unico SCB + loads
 rect(FX, 392, FW, 280, rx=6, stroke=C["vac"])
@@ -405,7 +406,7 @@ line(550, TOP + 56, 600, TOP + 56, C["v12"])
 flag(602, TOP + 56, "+12V", C["v12"])
 line(550, TOP + 76, 600, TOP + 76, C["gnd"])
 flag(602, TOP + 76, "GND", C["gnd"])
-text(320, TOP + 112, "+12V feeds: Uno Q VIN, buck converter, both SHT30 V+, NCD current sensor.", size=11.5, fill=C["dim"])
+text(320, TOP + 112, "+12V feeds: Uno Q VIN, output relay coils (A1+), buck converter, both SHT30 V+, NCD sensor.", size=11.5, fill=C["dim"])
 text(320, TOP + 127, "GND row: Uno Q GND, SHT30 V−, RS485 GND, cable shields (this end only).", size=11.5, fill=C["dim"])
 
 # buck + hub
@@ -475,7 +476,7 @@ notes = [
     "Never put 5 V (or 24 VAC) on an MCU pin. Input relay contacts switch the Uno Q +3V3 only.",
     "A0/A1 (D14/D15) are not 5 V tolerant: they drive only optocoupler inputs (3.3 V side).",
     "Do not power from VIN and USB-C at the same time (USB-C carries data through the hub only).",
-    "Output relay coils (~0.31 A) draw from +5V; if the Uno Q browns out, feed the +5V bus from its own 5 V supply (common GND).",
+    "Output relay coils run from the 12 V supply (~0.13 A), not the Uno Q 5V pin. Opto output GND = 12 V supply GND (common).",
     "JCTL connector pins are 1.8 V logic — not used here.",
 ]
 rect(30, NY - 4, 1000, 26 + 18 * len(notes), rx=6, stroke="#c62828")
