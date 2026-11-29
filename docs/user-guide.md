@@ -26,152 +26,209 @@ like an app.
 
 The same page also runs full-screen on the monitor connected to the controller.
 After 10 minutes without a touch, that screen shows a clock (the screensaver); tap
-anywhere to bring the dashboard back.
+anywhere to bring the Status page back. If someone leaves the monitor on another page,
+it goes back to **Status** by itself after 3 minutes without a touch (unless a setting
+change is waiting to be saved).
 
 The app only works on the home network. It cannot be reached from outside the house.
 
-## 2. The dashboard
+## 2. The pages
 
-### 2.1 Top bar: connection light
+The bar at the top has four buttons:
+
+| Page | What it is for |
+|------|----------------|
+| **Status** | The page the app opens on. Read-only: what the system is doing, every input and output, and anything that needs attention. Nothing on it changes the system. |
+| **Test Inputs** | Forcing inputs on or off to test the system. A number on the button counts the inputs that are forced right now. |
+| **Settings** | Changing how the controller behaves. |
+| **History** | Charts of temperature, humidity and current. |
+
+The right end of the bar has the connection light and the time of the last update:
 
 | Light | Text next to it | Meaning |
 |-------|-----------------|---------|
 | Green | Connected | Everything is talking: the app reaches the controller and the controller's control chip is healthy. |
-| Amber | MCU unresponsive (*n* s) | The app reaches the controller, but the control chip has not answered for *n* seconds. Readings may be out of date and the system may not be acting on thermostat calls. |
-| Red | Controller unreachable | The app cannot reach the controller at all. |
+| Amber | MCU unresponsive | The app reaches the controller, but the control chip has stopped answering. Readings may be out of date and the system may not be acting on thermostat calls. |
+| Red, flashing | Controller unreachable | The app cannot reach the controller at all. |
+| Red, flashing | HMI server disconnected | Your browser has lost the app itself. It reconnects on its own. |
 
-### 2.2 Summary cards
+## 3. The Status page
 
-| Card | What it shows |
-|------|---------------|
-| **Current Mode** | What the system is doing right now (see the table below). |
-| **Heat Pump** | **RUNNING** or **STOPPED**, with the stage underneath: stage idle, low cool, high cool, low heat (heat pump) or high heat (heat pump). With **Main damper installed** on, heating shows the heating mode instead: zone heat (downstairs + theater), whole-house heat, or high heat (heat pump + electric). "Waiting for main damper" means whole-house heat is running at reduced airflow until the main damper reports fully open. |
+### 3.1 System panel
+
+The large panel at the top answers "what is it doing, and where is the air going?"
+
+**System** shows one word in large letters, coloured to match, with details underneath:
+
+| Word | Colour | Meaning |
+|------|--------|---------|
+| COOLING / HIGH COOLING | Blue | Air conditioning on the low or high stage. Details add "dehumidifier on" or "fresh-air vent open" when those are running too. |
+| HEATING | Orange | Heat pump heating. Details say the stage, or with **Main damper installed** on, the heating mode: zone heat, whole-house heat, or high heat (heat pump + electric). "Waiting for main damper" means it is running at reduced airflow until the main-house damper reports fully open. |
+| DEHUMIDIFYING | Purple | Standalone dehumidifier running; the AC is off. |
+| VENTILATING | Teal | Fresh-air vent open with the fan running; no heating or cooling. |
+| FAN ONLY | Grey | Fan circulating air. "Mode override is Off" underneath means heating and cooling are switched off in Settings. |
+| IDLE | Grey | Nothing running. |
+| NO DATA | Red | The app cannot get the controller's state. See the Diagnostics list. |
+
+**Air going to** lights up each area that is getting air: **Main house**, **Downstairs**,
+**Theater**. The line under it sums it up, for example "Whole house", "Downstairs +
+Theater only" (zone heat with the main-house damper closed) or "No airflow".
+
+**Equipment** has a lamp for each major piece of equipment that is running: heat
+pump, electric heat, fan, fresh-air vent, dehumidifier.
+
+### 3.2 Readings
+
+| Reading | What it shows |
+|---------|---------------|
 | **Indoor** | Indoor temperature (°F) and humidity (%RH). |
 | **Outdoor** | Outdoor temperature (°F) and humidity (%RH). |
-| **House Main** | Current (A) for the whole house, from the current monitor on the main panel, and an estimated power (kW) calculated as current × 230 V. |
+| **House main** | Current (A) for the whole house, from the current monitor on the main panel, and an estimated power (kW) calculated as current × 230 V. |
 
-A **STALE** tag on a card means that reading has not updated recently, usually
-because a sensor stopped answering. The number shown is the last good value.
+A **STALE** tag means that reading has not updated recently. The faded number is the
+last good value.
 
-| Current Mode | Meaning |
-|--------------|---------|
-| OFF | Nothing running. |
-| FAN | Air handler fan only, circulating air. This is the normal idle state. |
-| LOW COOL | Air conditioning, low stage. |
-| HIGH COOL | Air conditioning, high stage. Also used to pull humidity down. |
-| HEAT | Heat pump heating. |
-| DEHUM | Standalone dehumidifier running with the fan; the AC is off. |
+### 3.3 Inputs
 
-### 2.3 Thermostat Inputs panel
+One lamp per signal the controller reads, grouped by where it comes from. A green
+lamp means that signal is on. A **FORCED** tag means it is being forced from the Test
+Inputs page. Faded lamps marked **ZONE OFF** belong to a zone that is disabled in
+Settings; **NOT USED** means the main-house damper is not installed.
 
-One tile per signal the controller reads. A lit tile means that signal is on.
+| Group | Lamp | What turns it on |
+|-------|------|------------------|
+| Main thermostat | Cool 1 (Y1) / Cool 2 (Y2) | Main thermostat calling for cooling, stage 1 / stage 2 |
+| | Heat (W) | Main thermostat calling for heat |
+| Downstairs thermostat | Cool (Y) / Heat (W) | Downstairs thermostat calling for cooling / heat |
+| Theater thermostat | Cool (Y) / Heat (W) | Theater thermostat calling for cooling / heat |
+| Humidity controller | Humidistat | The humidity controller says the house is too humid |
+| | Vent timer | The humidity controller's timer is asking for fresh air |
+| Main-house damper | Open switch | The damper's switch says it is fully open (shows OPEN / NOT OPEN). It reads NOT OPEN for about a minute and a half each time the damper closes or reopens. |
 
-| Tile | What turns it on |
-|------|------------------|
-| Main Y1 / Main Y2 | Main thermostat calling for cooling (stage 1 / stage 2) |
-| Main W | Main thermostat calling for heat |
-| Theater Y / Theater W | Theater thermostat calling for cooling / heat |
-| Downstairs Y / Downstairs W | Downstairs thermostat calling for cooling / heat |
-| Humidistat | The humidity controller says the house is too humid |
-| Vent Timer | The humidity controller's timer is asking for fresh air |
-| Main Damper Open | The main-house damper's switch says the damper is fully open. Only used when **Main damper installed** is on. It goes off for about a minute and a half each time the damper closes or reopens. |
+### 3.4 Outputs
 
-### 2.4 HVAC Outputs panel
+One lamp per thing the controller switches. Green means on, or for dampers and the
+vent, **OPEN**.
 
-One tile per thing the controller switches. A lit tile means it is on.
+| Group | Lamp | What it controls |
+|-------|------|------------------|
+| Heat pump | Low stage (Y1) / High stage (Y2) | Compressor stage, used for both cooling and heating |
+| | Heat mode (B) | Reversing valve: on = heating, off = cooling |
+| | Electric heat | Electric backup heater |
+| Air | Fan (G) | Air handler fan on its own (it also runs whenever the heat pump does) |
+| | Main-house damper | OPEN or CLOSED. Closed only during zone heat; loss of power always opens it. |
+| | Downstairs damper / Theater damper | OPEN or CLOSED |
+| Fresh air & humidity | Fresh-air vent | OPEN or CLOSED |
+| | Dehumidifier | Standalone dehumidifier |
 
-| Tile | What it controls |
-|------|------------------|
-| High Cool / Low Cool | Heat pump compressor stage (used for both cooling and heating) |
-| High Heat | Electric backup heater |
-| Reversing Valve | On = heat pump is in heating mode; off = cooling |
-| Theater Damper / Downstairs Damper | On = that room's damper is open |
-| Fresh-Air Vent | On = outside-air vent is open |
-| Dehumidifier | Standalone dehumidifier |
-| Fan | Air handler fan |
-| Main Damper Closed | On = the main-house damper is being driven closed (zone heat only). Off = driven open. Loss of power always opens it. |
+### 3.5 Diagnostics
 
-## 3. Changing settings
+A list of anything worth knowing about, worst first. The tag next to the title says
+**all normal** (green) or how many items need attention (amber, or red for a fault).
+When there are no faults or warnings, the first line is a green **All systems
+normal**.
 
-Settings are in the **System Settings** panel at the bottom of the dashboard. They are
-stored on the controller and take effect right away.
+| Colour | Meaning | Examples |
+|--------|---------|----------|
+| Red ✖ | Fault: the system cannot be monitored or controlled properly | Controller unreachable; control chip not responding; lost connection to the app |
+| Amber ⚠ | Warning: something needs attention | Inputs forced (with **Release all** and **Test Inputs** buttons); main-house damper has not confirmed open; sensor readings stale or missing; a thermostat calling for over 5 minutes without the heat pump starting; controller firmware out of date |
+| Blue ℹ | Information: expected, but good to know | A thermostat calling while the heat pump waits out its 3-minute restart lockout; main-house damper opening; Mode override is Off; indoor humidity above the high limit; a zone disabled; house current sensor not reporting |
+
+## 4. Changing settings
+
+Tap **Settings** at the top. Settings are grouped (Operation, Heating, Fresh-air vent,
+Humidity, Controller watchdog) and stored on the controller.
 
 - **Numbers:** tap the value. A keypad opens showing the allowed range. **OK** stays
-  greyed out until the value is in range.
-- **On/off settings:** tap the switch.
-- **Choices** (such as Mode override): pick from the list.
+  greyed out until the value is in range. Use **±** for a negative value (only
+  allowed where the range goes below zero).
+- **On/off settings and choices:** tap **OFF** / **ON**, or the choice you want.
+- A changed setting is marked with a dot and **Changed**. Nothing is sent until you
+  press **Save**; **Undo** puts it back. After **Save** it shows **Saving…** until the
+  controller confirms. **Not applied** in red means the controller did not accept it:
+  try again, or **Undo**.
+- A setting that does not apply right now is faded with a note saying why (for
+  example, **Heat pump min outdoor temp** while **Main damper installed** is on).
 
 | Setting | Default | What it does |
 |---------|---------|--------------|
+| Mode override | Auto | **Off (fan only)** stops all heating and cooling. Set back to **Auto** for normal operation. |
+| Downstairs zone enabled | On | Off = downstairs damper always open and downstairs thermostat ignored. |
+| Theater zone enabled | Off | Off = theater damper always open and theater thermostat ignored. |
 | Main damper installed | Off | **On** switches to the three heating modes: a downstairs or theater heat call (with the main thermostat not calling) heats just those rooms with the main-house damper closed; a main thermostat heat call heats the whole house; cooling always uses full airflow. **Leave off** until the main-house damper, its open switch and the air handler's airflow change are installed and tested (`docs/heating-modes-design.md` §8–9). |
 | High-heat outdoor temp | 10 °F | Only with **Main damper installed** on: below this outdoor temperature, whole-house heat adds the electric heater. Zone heat never uses it. |
 | Heat pump min outdoor temp | 40 °F | Only with **Main damper installed** off: below this outdoor temperature, the electric backup heater runs along with the heat pump during a heat call. |
+| Fresh-air vent minutes per hour | 10 min | How many minutes of each hour the fresh-air vent opens on its timer. |
 | Free-cooling max outdoor temp | 60 °F | Below this outdoor temperature, the fresh-air vent opens to cool the house with outside air. |
 | Outdoor humidity vent limit | 80 % | At or above this outdoor humidity, the fresh-air vent stays closed no matter what. |
 | Indoor humidity (low / soft) | 55 % | Below this indoor humidity, the dehumidifier alone handles a humidistat call. |
 | Indoor humidity (high / emergency) | 65 % | At or above this indoor humidity, the AC runs on high to dry the house, whatever the thermostats say. |
 | Dehumidifier max runtime | 20 min | If the dehumidifier runs this long without clearing the humidity call, the AC takes over on high. |
-| Fresh-air vent minutes per hour | 10 min | How many minutes of each hour the fresh-air vent opens on its timer. |
-| Theater zone enabled | Off | Off = theater damper always open and theater thermostat ignored. |
-| Downstairs zone enabled | On | Off = downstairs damper always open and downstairs thermostat ignored. |
-| Mode override | auto | **off** stops all heating and cooling (fan only). Set back to **auto** for normal operation. |
 | MCU hang threshold | 60 s | Maintenance setting: how long the control chip can go silent before it is flagged unhealthy (amber light). |
 | MCU auto-recover | Off | Maintenance setting: automatically restart the control chip when it hangs. |
 
 The defaults are what a freshly installed controller starts with; the values on your
 screen are the ones in use.
 
-## 4. History tab
+## 5. History
 
 Tap **History** at the top to see charts of temperature, humidity and current. Use
 **Day**, **Week** or **Month** to change the time span. Readings are recorded every
 20 seconds and kept for 32 days.
 
-## 5. Common tasks
+## 6. Common tasks
 
 | I want to… | Do this |
 |------------|---------|
-| Turn heating and cooling off for a while | Settings → **Mode override** → **off**. The fan keeps circulating air. Set it back to **auto** afterwards. |
-| Stop a room's thermostat from affecting the system | Turn that zone's **enabled** setting off. Its damper stays open. |
+| Turn heating and cooling off for a while | Settings → **Mode override** → **Off (fan only)** → **Save**. The fan keeps circulating air. Set it back to **Auto** afterwards. |
+| Stop a room's thermostat from affecting the system | Turn that zone's **enabled** setting off and **Save**. Its damper stays open. |
 | Let in more fresh air | Raise **Fresh-air vent minutes per hour**. The vent still stays shut when it is very humid outside. |
-| Check whether the system is responding to a thermostat | Watch the **Thermostat Inputs** tile for that thermostat light up, then the **Outputs** tiles. |
+| Check whether the system is responding to a thermostat | On **Status**, watch that thermostat's lamp under Inputs, then the System panel and Outputs. |
 
-## 6. Testing with forced inputs
+## 7. Testing with forced inputs
 
-Each Thermostat Inputs tile has **AUTO / FORCE ON / FORCE OFF** buttons. Forcing an
-input makes the controller act as if that thermostat were calling (or not), without
-touching the thermostat. It is meant for testing.
+Tap **Test Inputs** at the top. Each input has a row with its live lamp and
+**AUTO / ON / OFF** buttons. Forcing an input makes the controller act as if that
+thermostat or switch were calling (or not), without touching it. **It runs the real
+equipment.** The right side shows the outputs live, with a one-line summary of what
+the system is doing, so you can see the result without leaving the page.
 
-- While anything is forced, a yellow **Simulation mode active** banner lists the
-  forced inputs, and each forced tile shows a **FORCED** badge.
-- **Return all inputs to AUTO** on the banner undoes every force at once.
+- **AUTO** (grey) = the real signal. **ON** (green) or **OFF** (amber) = forced.
+- While anything is forced: the **Test Inputs** button shows how many, the Status
+  page lists them under Diagnostics, and the Settings and History pages show an amber
+  strip across the top.
+- **Release all to AUTO** (on this page, the strip, or in Diagnostics) undoes every
+  force at once.
 - Forces are held by the control chip, so they are cleared automatically if it
   restarts (for example after a power cut).
 - All the equipment protections still apply while inputs are forced: for example the
-  3-minute wait before the heat pump switches between heating and cooling.
+  3-minute wait before the heat pump restarts.
 
-**Always return inputs to AUTO when you finish testing.** A forced input keeps
+**Always release inputs to AUTO when you finish testing.** A forced input keeps
 overriding the real thermostat.
 
-## 7. When something looks wrong
+## 8. When something looks wrong
+
+Start with the **Diagnostics** list on the Status page; it names most problems.
 
 | What you see | What to try |
 |--------------|-------------|
 | Page will not load | Make sure your device is on the home Wi-Fi. If it still fails, the controller may be off or restarting; wait two minutes and reload. |
-| Red light | The app cannot reach the controller. Check the controller has power. A power cycle of the controller is safe; it restarts everything on its own. |
-| Amber light | The control chip has stopped answering. Power-cycling the controller usually fixes it. If it keeps happening, see `docs/deployment.md`. |
-| STALE on Indoor or Outdoor | A temperature/humidity sensor is not answering. The system keeps running on its last readings. Report it for maintenance. |
-| STALE on House Main | The current monitor (a separate Wi-Fi device) is not reporting. This does not affect heating or cooling. |
-| Simulation banner showing | Someone left an input forced. Tap **Return all inputs to AUTO**. |
-| System will not heat or cool | Check **Mode override** is **auto**, then check the thermostat's tile lights up under Thermostat Inputs. |
+| Red light, "Controller unreachable" | The app cannot reach the controller. Check the controller has power. A power cycle of the controller is safe; it restarts everything on its own. |
+| Amber light / "Controller chip not responding" | The control chip has stopped answering. Power-cycling the controller usually fixes it. If it keeps happening, see `docs/deployment.md`. |
+| STALE on Indoor or Outdoor, or "Sensor readings are stale" | A temperature/humidity sensor or the bridge service is not answering. The system keeps running on its last readings. Report it for maintenance. |
+| STALE on House main | The current monitor (a separate Wi-Fi device) is not reporting. This does not affect heating or cooling. |
+| "Test mode: inputs forced" | Someone left an input forced. Tap **Release all**. |
+| "Thermostat calling, heat pump not running yet" | Normal for up to 3 minutes (restart lockout). If it turns amber (over 5 minutes), check **Mode override** and the zone settings, then report it. |
+| System will not heat or cool | Check **Mode override** is **Auto**, then check the thermostat's lamp lights up under Inputs. |
 | Monitor next to the controller is blank | Tap it (screensaver). If it stays blank, see `docs/deployment.md` §6.5. |
-| Yellow "Main-house damper has not confirmed open" banner | The main-house damper was told to open over 3 minutes ago but its switch has not reported open. Heating and cooling keep running at reduced airflow. Check the damper actuator, its 24 V supply and the switch wiring. |
+| "Main-house damper has not confirmed open" | The damper was told to open over 3 minutes ago but its switch has not reported open. Heating and cooling keep running at reduced airflow. Check the damper actuator, its 24 V supply and the switch wiring. |
 
 ---
 
 # Part 2 — Working with the repository
 
-## 8. Where things are
+## 9. Where things are
 
 | Path | What it is |
 |------|------------|
@@ -191,7 +248,7 @@ overriding the real thermostat.
 | `tools/` | Flashing and diagnostic scripts. |
 | `hmi/crowpanel_hvac/` | Firmware for an optional touch panel (not deployed). |
 
-## 9. Three copies of the code
+## 10. Three copies of the code
 
 | Copy | Where | How it is updated |
 |------|-------|-------------------|
@@ -229,7 +286,7 @@ with `sudo`, which needs the controller's password. They read it from the
 `desktop-hmi/config.json.example`). See `tools/controller_auth.py`. **Never write the
 password into a file that is committed.**
 
-## 10. Baselines and going back
+## 11. Baselines and going back
 
 The tag `baseline-2026-11-27` marks the point where GitHub, your computer and the
 controller were checked and found identical.
@@ -240,7 +297,7 @@ controller were checked and found identical.
 Before a big change, it is worth adding a new tag the same way, after checking the
 controller matches.
 
-## 11. Things not to commit
+## 12. Things not to commit
 
 - `.claude/settings.local.json` holds Claude Code settings for one computer.
 - `desktop-hmi/config.json` holds the HMI's per-machine settings (already ignored by

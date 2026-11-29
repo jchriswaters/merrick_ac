@@ -368,16 +368,22 @@ home screen it works like a native app.
 
 ### 5.2 What the HMI shows
 
-- **Heat Pump card** — current operating mode (off / fan / low_cool / high_cool /
-  dehum / heat), compressor state, indoor and outdoor temperature and humidity
-- **Zone cards** — live thermostat input states for main, downstairs, and theater
-  zones; zone enable/disable toggles
-- **Input simulation** — force any thermostat input ON / OFF / AUTO for testing
-  without physically calling from the thermostat
-- **System Settings panel** — all 12 configurable parameters (temperature
-  thresholds, humidity limits, vent schedule, zone enables, MCU watchdog settings)
+Four pages, chosen from the top bar (URL hash `#status`, `#test`, `#settings`,
+`#history`). See `docs/user-guide.md` Part 1 for the full description.
+
+- **Status** (opens first, read-only) — system panel (cooling / heating / venting /
+  dehumidifying, heating mode, which areas are getting air, equipment running),
+  indoor / outdoor / house-main readings, every input and output as indicator lamps,
+  and a **Diagnostics** list of faults, warnings and conditions
+- **Test Inputs** — force any input ON / OFF / AUTO, with the outputs shown live
+  beside them
+- **Settings** — all configurable parameters, grouped, with Save / Undo per setting
+- **History** — temperature, humidity and current charts
 - **Connection indicator** — green (controller reachable, MCU healthy), amber
   (controller reachable but MCU unresponsive), red (controller unreachable)
+
+The kiosk returns to Status after 3 minutes untouched, and the layout scales up on
+large monitors.
 
 The HMI is touch-optimised for the kiosk display:
 - All action buttons are 44–48 px tall (meets touch target guidelines)

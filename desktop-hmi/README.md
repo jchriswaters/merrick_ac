@@ -6,20 +6,41 @@ connection to the Uno Q, polls inputs and outputs over msgpack-RPC,
 and pushes updates to your browser over WebSocket every ~1 second.
 
 ```
-┌─────────────────────────────────────────────────────────────┐
-│  ⚙ HVAC Controller HMI         ● Connected 192.168.1.197    │
-├─────────────────────────────────────────────────────────────┤
-│  CURRENT MODE: FAN   │ COMPRESSOR: STOPPED │ INDOOR — °F    │
-│                      │                     │ OUTDOOR 74 °F   │
-├──────────────────────┴─────────────────────┴────────────────┤
-│  THERMOSTAT INPUTS                  HVAC OUTPUTS            │
-│  ┌─────────────┐ ┌─────────────┐    ┌─────────────┐ ┌──┐    │
-│  │ Main Y1     │ │ Main Y2     │    │ High Cool   │ │  │ …  │
-│  │ OFF         │ │ OFF         │    │ ON          │ │  │    │
-│  └─────────────┘ └─────────────┘    └─────────────┘ └──┘    │
-│  …                                  …                       │
-└─────────────────────────────────────────────────────────────┘
+┌──────────────────────────────────────────────────────────────────┐
+│ ⚙ HVAC Controller  [Status] Test Inputs  Settings  History  ● 12:01│
+├──────────────────────────────────────────────────────────────────┤
+│▌ ❄ COOLING        │ AIR GOING TO               │ EQUIPMENT        │
+│▌  High stage      │ [Main house][Downstairs].. │ ● Heat pump ● Fan│
+├──────────────────────────────────────────────────────────────────┤
+│ INDOOR 72.4 °F 48%  │ OUTDOOR 81.0 °F 61%  │ HOUSE MAIN 18 A    │
+├─────────────────┬──────────────────┬─────────────────────────────┤
+│ INPUTS          │ OUTPUTS          │ DIAGNOSTICS   all normal    │
+│ ● Cool 1 (Y1) ON│ ● High stage  ON │ ✔ All systems normal        │
+│ ○ Heat (W)   OFF│ ● Downstairs OPEN│ ℹ Theater zone disabled     │
+│ …               │ …                │                             │
+└─────────────────┴──────────────────┴─────────────────────────────┘
 ```
+
+## Pages
+
+The browser app is one page with four views, chosen from the top bar (the URL
+hash selects the view, so `http://<host>:8000/#settings` opens Settings directly):
+
+| View | Purpose |
+|---|---|
+| **Status** (`#status`, default) | Read-only. System panel (what it is doing, heating mode, which areas get air, equipment running), sensor readings, every input and output as a lamp, and a **Diagnostics** list built in the browser from the snapshot (`collectDiagnostics()` in `static/app.js`). |
+| **Test Inputs** (`#test`) | AUTO / ON / OFF per input, with the outputs shown live beside them. |
+| **Settings** (`#settings`) | Grouped settings; each change is held until **Save** and confirmed when the controller's retained config echoes it back (15 s, else "Not applied"). |
+| **History** (`#history`) | Temperature, humidity and current charts. |
+
+The kiosk drops back to Status after 3 minutes without a touch (unless a setting
+is unsaved), and the screensaver starts after 10.  On monitors 1440 px wide and up
+the whole layout is zoomed so it fills the screen.
+
+The lamp groups, short labels and the settings grouping are defined at the top of
+`static/app.js` (`INPUT_GROUPS`, `OUTPUT_GROUPS`, `SETTING_GROUPS`).  Keys must
+match `INPUTS`, `OUTPUTS` and `CONFIG_FIELDS` in `server.py`; settings not listed
+in a group appear under "Other".
 
 ## Quick start (Windows)
 
@@ -94,7 +115,7 @@ If the SSH connection drops, the next poll reconnects automatically.
 
 ## Input simulation (implemented)
 
-Each input card has an **AUTO / FORCE ON / FORCE OFF** control. This lets
+Each row on the **Test Inputs** page has an **AUTO / ON / OFF** control. This lets
 you simulate thermostat calls without physically triggering a thermostat,
 to test the control logic:
 
@@ -102,8 +123,9 @@ to test the control logic:
 - **FORCE ON / FORCE OFF** — the MCU ignores the hardware pin and uses
   the forced value instead.
 
-When any input is forced, an amber **SIMULATION MODE** banner appears at
-the top with a **Return all inputs to AUTO** button.
+When any input is forced, the Test Inputs nav button shows a count, the
+Status page's Diagnostics list shows a warning with **Release all**, and the
+Settings and History views show an amber strip.
 
 **This drives real equipment.**  A forced input flows through the same
 `runZoneLogic()` on the MCU as a real thermostat call — so forcing "Main
@@ -127,9 +149,9 @@ The override state is volatile — it clears on MCU reset/power-cycle.
 
 ## Staleness indicator
 
-Sensor cards (indoor / outdoor / AC power) come from the bridge daemon's
+Sensor readings (indoor / outdoor / house main) come from the bridge daemon's
 MQTT status, which only refreshes every ~10 s.  If that data is more than
-30 s old (e.g. an MQTT hiccup or the bridge stalling), the affected cards
+30 s old (e.g. an MQTT hiccup or the bridge stalling), the affected readings
 dim and show a **STALE** tag — so a frozen number is never mistaken for a
 live-but-unchanged one.
 

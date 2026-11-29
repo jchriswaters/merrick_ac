@@ -3,107 +3,134 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>HVAC HMI</title>
+  <title>HVAC Controller</title>
   <link rel="stylesheet" href="/static/style.css" />
 </head>
 <body>
   <header class="topbar">
     <div class="brand">
       <span class="brand-mark">⚙</span>
-      <span>HVAC Controller HMI</span>
+      <span>HVAC Controller</span>
     </div>
+    <nav class="nav" id="nav">
+      <a class="nav-btn active" href="#status"   data-page="status">Status</a>
+      <a class="nav-btn"        href="#test"     data-page="test">Test Inputs<span class="nav-badge" id="nav-badge-test" hidden></span></a>
+      <a class="nav-btn"        href="#settings" data-page="settings">Settings</a>
+      <a class="nav-btn"        href="#history"  data-page="history">History</a>
+    </nav>
     <div class="connection" id="connection">
       <span class="led" id="led"></span>
       <span id="connection-text">Connecting…</span>
-      <span class="host" id="host"></span>
+      <span class="last-update" id="last-update"></span>
     </div>
   </header>
 
-  <nav class="tab-bar">
-    <button class="tab-btn active" data-tab="dashboard">Dashboard</button>
-    <button class="tab-btn" data-tab="history">History</button>
-  </nav>
-
-  <div id="view-dashboard">
-  <div class="sim-banner" id="sim-banner" hidden>
-    <span class="sim-banner-icon">⚠</span>
-    <span id="sim-banner-text">Simulation mode active</span>
-    <button class="sim-clear-btn" id="sim-clear-btn">Return all inputs to AUTO</button>
-  </div>
-  <div class="sim-banner" id="damper-banner" hidden>
-    <span class="sim-banner-icon">⚠</span>
-    <span>Main-house damper has not confirmed open. Whole-house heating and cooling are held at reduced (zone) airflow until it does. Check the damper and its open switch.</span>
+  <!-- Shown on Settings and History while any input is forced. -->
+  <div class="test-strip" id="test-strip" hidden>
+    <span class="test-strip-icon">⚠</span>
+    <span id="test-strip-text">Test mode: inputs are forced.</span>
+    <a class="strip-btn" href="#test">Open Test Inputs</a>
+    <button class="strip-btn" data-action="release">Release all</button>
   </div>
 
-  <section class="hero">
-    <div class="hero-card">
-      <div class="hero-label">Current Mode</div>
-      <div class="hero-value" id="mode">—</div>
-    </div>
-    <div class="hero-card">
-      <div class="hero-label">Heat Pump</div>
-      <div class="hero-value" id="compressor">—</div>
-      <div class="hero-sub" id="compressor-sub">compressor stage</div>
-    </div>
-    <div class="hero-card sensor-card" id="card-indoor">
-      <div class="hero-label">Indoor <span class="stale-tag" id="stale-indoor">STALE</span></div>
-      <div class="hero-dual">
-        <div class="hero-value"><span id="indoor-temp">—</span><span class="unit">°F</span></div>
-        <div class="hero-value"><span id="indoor-hum">—</span><span class="unit">%RH</span></div>
+  <!-- ═══════════════════ STATUS (main page) ═══════════════════ -->
+  <main class="page" id="page-status">
+    <section class="sys-panel" id="sys-panel" data-state="unknown">
+      <div class="sys-block sys-op">
+        <div class="sys-icon" id="sys-icon">·</div>
+        <div class="sys-text">
+          <div class="sys-label">System</div>
+          <div class="sys-headline" id="sys-headline">—</div>
+          <div class="sys-detail" id="sys-detail">Waiting for the controller…</div>
+        </div>
       </div>
-    </div>
-    <div class="hero-card sensor-card" id="card-outdoor">
-      <div class="hero-label">Outdoor <span class="stale-tag" id="stale-outdoor">STALE</span></div>
-      <div class="hero-dual">
-        <div class="hero-value"><span id="outdoor-temp">—</span><span class="unit">°F</span></div>
-        <div class="hero-value"><span id="outdoor-hum">—</span><span class="unit">%RH</span></div>
-      </div>
-    </div>
-    <div class="hero-card sensor-card" id="card-main-current">
-      <div class="hero-label">House Main <span class="stale-tag" id="stale-main">STALE</span></div>
-      <div class="hero-dual">
-        <div class="hero-value"><span id="main-current">—</span><span class="unit">A</span></div>
-        <div class="hero-value"><span id="main-kw">—</span><span class="unit">kW</span></div>
-      </div>
-    </div>
-  </section>
 
-  <main class="panels">
-    <section class="panel">
-      <h2 class="panel-title">
-        <span>Thermostat Inputs</span>
-        <span class="panel-sub">D2–D10 · active when HIGH</span>
-      </h2>
-      <div class="grid" id="inputs-grid"></div>
+      <div class="sys-block sys-area">
+        <div class="sys-label">Air going to</div>
+        <div class="area-map" id="area-map">
+          <div class="area" data-area="main">Main house</div>
+          <div class="area" data-area="downstairs">Downstairs</div>
+          <div class="area" data-area="theater">Theater</div>
+        </div>
+        <div class="sys-detail" id="area-text">—</div>
+      </div>
+
+      <div class="sys-block sys-equip">
+        <div class="sys-label">Equipment</div>
+        <div class="chips" id="chips">
+          <div class="chip" data-chip="compressor">Heat pump</div>
+          <div class="chip" data-chip="electric">Electric heat</div>
+          <div class="chip" data-chip="fan">Fan</div>
+          <div class="chip" data-chip="vent">Fresh-air vent</div>
+          <div class="chip" data-chip="dehum">Dehumidifier</div>
+        </div>
+      </div>
     </section>
 
-    <section class="panel">
-      <h2 class="panel-title">
-        <span>HVAC Outputs</span>
-        <span class="panel-sub">D11–D19 · active when energized</span>
-      </h2>
-      <div class="grid" id="outputs-grid"></div>
+    <section class="readings">
+      <div class="reading" id="rd-indoor">
+        <div class="reading-label">Indoor <span class="stale-tag">STALE</span></div>
+        <div class="reading-vals"><span id="indoor-temp">—</span><small>°F</small><span id="indoor-hum">—</span><small>%RH</small></div>
+      </div>
+      <div class="reading" id="rd-outdoor">
+        <div class="reading-label">Outdoor <span class="stale-tag">STALE</span></div>
+        <div class="reading-vals"><span id="outdoor-temp">—</span><small>°F</small><span id="outdoor-hum">—</span><small>%RH</small></div>
+      </div>
+      <div class="reading" id="rd-main">
+        <div class="reading-label">House main <span class="stale-tag">STALE</span></div>
+        <div class="reading-vals"><span id="main-current">—</span><small>A</small><span id="main-kw">—</span><small>kW</small></div>
+      </div>
     </section>
+
+    <div class="status-grid">
+      <section class="panel">
+        <h2 class="panel-title">Inputs <span class="panel-sub">what the controller is being asked to do</span></h2>
+        <div class="lamp-groups" id="st-inputs"></div>
+      </section>
+      <section class="panel">
+        <h2 class="panel-title">Outputs <span class="panel-sub">what the controller is driving</span></h2>
+        <div class="lamp-groups" id="st-outputs"></div>
+      </section>
+      <section class="panel diag-panel">
+        <h2 class="panel-title">Diagnostics <span class="diag-count" id="diag-count"></span></h2>
+        <ul class="diag-list" id="diag-list"></ul>
+      </section>
+    </div>
   </main>
 
-  <section class="panel settings-panel" id="settings-panel">
-    <h2 class="panel-title">
-      <span>System Settings</span>
-      <span class="panel-sub" id="settings-sub">stored on the controller; changes take effect immediately</span>
-    </h2>
-    <div id="settings-grid"></div>
-  </section>
+  <!-- ═══════════════════ TEST INPUTS ═══════════════════ -->
+  <main class="page" id="page-test" hidden>
+    <section class="panel test-intro">
+      <div>
+        <h2 class="panel-title">Test inputs</h2>
+        <p>Force an input <b>ON</b> or <b>OFF</b> to make the controller act as if that thermostat or
+          switch were calling. <b>This runs the real equipment.</b> The safety interlocks still apply
+          (3-minute compressor restart lockout, heat and cool never together). Forced inputs clear
+          when the controller restarts.</p>
+      </div>
+      <button class="big-btn warn" data-action="release" id="release-all-btn" disabled>Release all to AUTO</button>
+    </section>
+    <div class="test-grid">
+      <section class="panel">
+        <h2 class="panel-title">Inputs <span class="panel-sub" id="test-forced-sub">none forced</span></h2>
+        <div id="test-rows"></div>
+      </section>
+      <section class="panel test-outputs-panel">
+        <h2 class="panel-title">Outputs <span class="panel-sub">live result</span></h2>
+        <div class="lamp-groups" id="test-outputs"></div>
+        <div class="test-sys" id="test-sys">—</div>
+      </section>
+    </div>
+  </main>
 
-  <footer class="footer">
-    <span id="last-update">Waiting for first poll…</span>
-    <span class="footer-spacer"></span>
-    <span class="footer-meta">
-      Phase 1 — read-only.  Input simulation coming in Phase 2.
-    </span>
-  </footer>
-  </div><!-- #view-dashboard -->
+  <!-- ═══════════════════ SETTINGS ═══════════════════ -->
+  <main class="page" id="page-settings" hidden>
+    <div class="settings-note" id="settings-note">Settings are stored on the controller. Tap a value to change it, then press <b>Save</b>.</div>
+    <div class="settings-groups" id="settings-groups"></div>
+  </main>
 
-  <div id="view-history" hidden>
+  <!-- ═══════════════════ HISTORY ═══════════════════ -->
+  <main class="page" id="page-history" hidden>
     <div class="history-controls">
       <button class="period-btn active" data-period="day">Day</button>
       <button class="period-btn" data-period="week">Week</button>
@@ -123,7 +150,7 @@
         <div class="chart-wrap"><canvas id="chart-current"></canvas></div>
       </div>
     </div>
-  </div><!-- #view-history -->
+  </main>
 
   <!-- Numeric keypad modal -->
   <div class="numpad-overlay" id="numpad-overlay" hidden>
@@ -141,7 +168,8 @@
         <button class="nk" data-val="1">1</button>
         <button class="nk" data-val="2">2</button>
         <button class="nk" data-val="3">3</button>
-        <button class="nk nk-zero" data-val="0">0</button>
+        <button class="nk" data-action="neg" id="nk-neg">±</button>
+        <button class="nk" data-val="0">0</button>
         <button class="nk nk-bksp" data-action="bksp">⌫</button>
       </div>
       <div class="numpad-actions">

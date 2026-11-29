@@ -293,6 +293,12 @@ sim/         offline simulator + sensor bench tools
 
 ## Open questions / future work
 
+- **HMI redesign** — DONE 2026-11-28 (frontend only: `desktop-hmi/static/`), **not
+  yet deployed**. Separate pages: Status (default, read-only, with a Diagnostics
+  list), Test Inputs, Settings, History. No server or RPC changes, so it can be
+  copied to the controller on its own. Tested against a mock server, not yet on
+  the kiosk monitor.
+
 - **Main-house damper + heating modes 1–3** — code DONE 2026-11-28 (firmware,
   bridge, HMI, simulator), **not yet deployed or installed**. Off by default via
   the `main_damper_installed` setting. Before turning it on: install the Belimo
