@@ -29,6 +29,7 @@ Control rules covered (from docs/control-logic.md)
   Rule 15  – simultaneous heat+cool call: heat wins
   Rule 16  – compressor interlock: 3-min anti-short-cycle
   Rule 17  – compressor interlock: mode-reversal guard
+  Group 14 – main-house damper + heating modes 1-3 (docs/heating-modes-design.md)
 """
 
 from __future__ import annotations
@@ -70,6 +71,8 @@ class Config:
         self.free_cool_max_temp = 60   # °F
         self.high_humidity_pct  = 80
         self.dehum_max_minutes  = 20
+        self.downstairs_enabled = True
+        self.main_damper_installed = False   # heating modes 1-3 + main damper
 
 
 class SensorFlags:
@@ -79,6 +82,9 @@ class SensorFlags:
         self.temp_rising_fast = True   # indoor rising fast → stay on low stage
         self.vent_ok          = False  # free-cooling conditions
         self.vent_blocked     = False  # outdoor humidity too high
+        self.humidity_moderate = False # indoor RH >= low threshold
+        self.humidity_high    = False  # indoor RH >= high threshold -> force high_cool
+        self.very_cold_outdoor = False # outdoor < high-heat threshold -> heating mode 3
 
 
 class Inputs:
@@ -92,6 +98,7 @@ class Inputs:
         self.down_heat       = False   # D8
         self.high_humidity   = False   # D9
         self.vent_in         = False   # D10
+        self.main_damper_open = False  # D1  main-house damper confirmed open
 
 
 class Outputs:
@@ -105,6 +112,7 @@ class Outputs:
         self.vent_out        = False   # D17
         self.dehum_on        = False   # D18
         self.fan_on          = False   # D19 G wire
+        self.main_damper_close = False # D0  main-house damper driven closed
 
     def copy(self):
         return copy.copy(self)
@@ -120,6 +128,7 @@ class Outputs:
         if self.down_damper:    on.append("DOWN_DAMPR")
         if self.vent_out:       on.append("VENT")
         if self.dehum_on:       on.append("DEHUM")
+        if self.main_damper_close: on.append("MAIN_DAMPR_CLOSE")
         return "{" + ", ".join(on) + "}" if on else "{all off}"
 
 
@@ -128,6 +137,7 @@ class Outputs:
 # ─────────────────────────────────────────────────────────────
 
 INTERLOCK_MS = 180_000   # 3 minutes
+CM_NONE, CM_COOL, CM_HEAT = 0, 1, 2
 
 class Controller:
     """
@@ -145,6 +155,7 @@ class Controller:
 
         # Compressor interlock — pre-expire so first boot can start immediately
         self._last_comp_off_ms    = clock.millis() - INTERLOCK_MS
+        self._last_comp_mode      = CM_NONE
         # Dehumidifier runtime timer
         self._dehum_start_ms      = 0
         self._dehum_timed_out     = False
@@ -205,47 +216,60 @@ class Controller:
         if main_heat_call and main_cool_call:
             main_cool_call = False
 
+        # Zone heat call (heating mode 1) — main damper installed only
+        zone_heat_call = cfg.main_damper_installed and (
+            (cfg.downstairs_enabled and inp.down_heat) or
+            (cfg.theater_enabled and inp.theater_heat))
+
         # ════════════════════════════════════════════════════════
         # COMPRESSOR / HEAT LOGIC
         # ════════════════════════════════════════════════════════
 
-        if main_heat_call:
-            # Rules 2–4: heat pump heating, optional aux electric
-            desired.rev_valve = True   # B-type: energise for heating
+        if main_heat_call and cfg.main_damper_installed:
+            # Heating modes 2 / 3: whole-house heat on Y2 (+ W2 when very cold)
+            desired.rev_valve = True
             desired.fan_on    = True
+            desired.high_cool = True
+            if sf.very_cold_outdoor:
+                desired.high_heat = True
 
+        elif main_heat_call:
+            # Rules 2–4: heat pump heating, optional aux electric
+            desired.rev_valve = True
+            desired.fan_on    = True
             if sf.temp_rising_fast:
                 desired.low_cool  = True   # rule 2: low stage
             else:
                 desired.high_cool = True   # rule 3: high stage
-
             if sf.aux_heat_needed:
                 desired.high_heat = True   # rule 4: aux electric
 
-        elif main_cool_call:
-            # Rules 5–6: cooling
+        elif main_cool_call or sf.humidity_high:
             desired.rev_valve = False
             desired.fan_on    = True
-
-            if inp.high_humidity:
-                desired.high_cool = True   # rule 6: high stage for moisture removal
+            if (sf.humidity_high or inp.main_high_cool or inp.high_humidity or
+                    cfg.main_damper_installed):
+                desired.high_cool = True
             else:
-                desired.low_cool  = True   # rule 5: normal low stage
+                desired.low_cool  = True   # rule 5: Y1 alone -> low stage
+
+        elif zone_heat_call:
+            # Heating mode 1: zone heat on Y1, main damper closed, no electric
+            desired.rev_valve         = True
+            desired.fan_on            = True
+            desired.low_cool          = True
+            desired.main_damper_close = True
 
         else:
-            # No main thermostat call
             if inp.high_humidity:
                 if self._dehum_timed_out:
-                    # Rule 8: switch to high_cool until humidity clears
-                    desired.high_cool = True
+                    desired.high_cool = True   # rule 8
                     desired.fan_on    = True
                 else:
-                    # Rule 7: dehumidifier + fan; no compressor
-                    desired.dehum_on = True
+                    desired.dehum_on = True    # rule 7 (moderate or not)
                     desired.fan_on   = True
             else:
-                # Rule 14: idle — fan-only
-                desired.fan_on = True
+                desired.fan_on = True          # rule 14: idle
 
         # ── Track dehumidifier start time ────────────────────────
         if desired.dehum_on and not out.dehum_on:
@@ -257,59 +281,80 @@ class Controller:
             desired.low_cool  = False
             desired.fan_on    = True
 
-        # Compressor stages always imply fan
         if desired.high_cool or desired.low_cool or desired.high_heat:
             desired.fan_on = True
 
         # ════════════════════════════════════════════════════════
-        # COMPRESSOR INTERLOCK (anti-short-cycle + mode-reversal)
+        # COMPRESSOR INTERLOCK (mode-reversal protection only)
         # ════════════════════════════════════════════════════════
 
         was_comp_on   = out.high_cool or out.low_cool
         wants_comp_on = desired.high_cool or desired.low_cool
+        wanted_mode   = CM_HEAT if desired.rev_valve else CM_COOL
 
-        # Mode-reversal guard: if valve must change while compressor is running,
-        # force compressor off immediately and hold the valve.  The normal
-        # anti-short-cycle block below will protect the restart in the new mode.
         if was_comp_on and wants_comp_on and (desired.rev_valve != out.rev_valve):
             desired.high_cool = False
             desired.low_cool  = False
             desired.high_heat = False
-            desired.rev_valve = out.rev_valve   # hold valve
-            wants_comp_on     = False           # let timer start below
+            desired.rev_valve = out.rev_valve
+            wants_comp_on     = False
 
-        # Start interlock timer when compressor turns off
         if was_comp_on and not wants_comp_on:
             self._last_comp_off_ms = now
+            self._last_comp_mode   = CM_HEAT if out.rev_valve else CM_COOL
 
-        # Block compressor start during lockout (anti-short-cycle)
-        if not was_comp_on and wants_comp_on and self.interlock_active():
+        is_reversal = (self._last_comp_mode != CM_NONE and
+                       wanted_mode != self._last_comp_mode)
+        if (not was_comp_on and wants_comp_on and is_reversal
+                and self.interlock_active()):
             desired.high_cool = False
             desired.low_cool  = False
             desired.high_heat = False
-            desired.rev_valve = out.rev_valve     # hold valve
-            desired.fan_on    = out.fan_on        # hold fan
+            desired.rev_valve = out.rev_valve
+            desired.fan_on    = out.fan_on
+
+        # ════════════════════════════════════════════════════════
+        # MAIN-HOUSE DAMPER SAFETY (rules S9, S1, S2)
+        # ════════════════════════════════════════════════════════
+
+        if cfg.main_damper_installed:
+            if desired.high_cool:
+                desired.main_damper_close = False
+                if not inp.main_damper_open:
+                    desired.high_cool = False   # S9: Y2 only with damper confirmed open
+                    desired.low_cool  = True
+            if not desired.high_cool:
+                desired.high_heat = False       # S1: electric heat only with Y2
+            if not (desired.low_cool and not desired.high_cool):
+                desired.main_damper_close = False   # S2
+        else:
+            desired.main_damper_close = False
 
         # ════════════════════════════════════════════════════════
         # ZONE DAMPER LOGIC (rules 10–11)
-        # Default OPEN; close only on conflicting zone call.
         # ════════════════════════════════════════════════════════
 
         main_is_heating = desired.rev_valve and (desired.low_cool or desired.high_cool)
         main_is_cooling = (not desired.rev_valve) and (desired.low_cool or desired.high_cool)
+        all_zones_open_for_heat = cfg.main_damper_installed and main_is_heating
 
-        # Theater damper (gated by theaterEnabled)
-        if cfg.theater_enabled:
-            conflict = ((inp.theater_heat and main_is_cooling) or
-                        (inp.theater_cool and main_is_heating))
-            desired.theater_damper = not conflict
+        if not cfg.theater_enabled or all_zones_open_for_heat:
+            desired.theater_damper = True
+        elif main_is_cooling:
+            desired.theater_damper = inp.theater_cool
+        elif main_is_heating:
+            desired.theater_damper = inp.theater_heat
         else:
-            desired.theater_damper = True   # zone disabled: always open
+            desired.theater_damper = True
 
-        # Downstairs damper
-        conflict = ((inp.down_heat and main_is_cooling) or
-                    (inp.down_cool and main_is_heating))
-        desired.down_damper = not conflict
+        if not cfg.downstairs_enabled or all_zones_open_for_heat:
+            desired.down_damper = True
+        elif main_is_cooling:
+            desired.down_damper = inp.down_cool
+        elif main_is_heating:
+            desired.down_damper = inp.down_heat
+        else:
+            desired.down_damper = True
 
         # ════════════════════════════════════════════════════════
         # VENT LOGIC (rules 12–13 + timer)
@@ -474,13 +519,11 @@ def run_all(verbose: bool = False):
              dict(low_cool=True, high_cool=False, rev_valve=False, fan_on=True, dehum_on=False),
              verbose=verbose)
 
-    # Y2 from the thermostat is treated as "cooling needed" — stage is decided
-    # by the MCU based on humidity (rule 6), not the thermostat's Y1/Y2 request.
-    # When Y2 is called alone and humidity is normal, the MCU runs low stage.
+    # Y2 from the thermostat runs high stage (control-logic.md rule 6).
     ctrl, _ = fresh()
     ctrl.inp.main_high_cool = True
-    scenario("Rule 5 – cool Y2 direct call (no humidity): MCU selects low stage", ctrl,
-             dict(high_cool=False, low_cool=True, rev_valve=False, fan_on=True),
+    scenario("Rule 6 – cool Y2 direct call (no humidity): high stage", ctrl,
+             dict(high_cool=True, low_cool=False, rev_valve=False, fan_on=True),
              verbose=verbose)
 
     ctrl, _ = fresh()
@@ -557,10 +600,18 @@ def run_all(verbose: bool = False):
     ctrl.inp.main_low_cool = False
     ctrl.tick()
     assert not ctrl.out.low_cool, "Setup: compressor should be off"
-    # Immediately try to start again
+    # Immediately start again in the SAME direction: allowed (interlock 1)
     ctrl.inp.main_low_cool = True
-    scenario("Rule 16 – interlock: compressor start blocked within 3 min", ctrl,
-             dict(low_cool=False, high_cool=False),
+    scenario("Rule 16 – interlock: same-direction restart allowed immediately", ctrl,
+             dict(low_cool=True, high_cool=False),
+             ticks=1,
+             verbose=verbose)
+    # Then stop and immediately call the OPPOSITE direction: blocked
+    ctrl.inp.main_low_cool = False
+    ctrl.tick()
+    ctrl.inp.main_heat = True
+    scenario("Rule 16 – interlock: reversal (cool->heat) blocked within 3 min", ctrl,
+             dict(low_cool=False, high_cool=False, rev_valve=False),
              ticks=1,
              verbose=verbose)
 
@@ -658,9 +709,9 @@ def run_all(verbose: bool = False):
     ctrl, _ = fresh()
     ctrl.cfg.theater_enabled = True
     ctrl.inp.main_heat       = True
-    # theater not calling at all
-    scenario("Rule 11 – theater satisfied (no call) while main heats: damper OPEN", ctrl,
-             dict(theater_damper=True),
+    # theater not calling at all → closed (control-logic.md damper table)
+    scenario("Rule 11 – theater satisfied (no call) while main heats: damper CLOSED", ctrl,
+             dict(theater_damper=False),
              verbose=verbose)
 
     ctrl, _ = fresh()
@@ -679,9 +730,9 @@ def run_all(verbose: bool = False):
 
     ctrl, _ = fresh()
     ctrl.inp.main_low_cool   = True
-    # downstairs not calling
-    scenario("Rule 10 – downstairs satisfied (no call): down damper OPEN", ctrl,
-             dict(down_damper=True),
+    # downstairs not calling → closed (control-logic.md damper table)
+    scenario("Rule 10 – downstairs satisfied (no call): down damper CLOSED", ctrl,
+             dict(down_damper=False),
              verbose=verbose)
 
     # ─────────────────────────────────────────────
@@ -792,13 +843,12 @@ def run_all(verbose: bool = False):
              dict(low_cool=True, high_heat=True, rev_valve=True),
              verbose=verbose)
 
-    # Y1+Y2 together: stage is still decided by humidity, not thermostat request.
-    # Without humidity, the MCU selects low stage regardless of Y2 being asserted.
+    # Y1+Y2 together: Y2 wins → high stage (rule 6).
     ctrl, _ = fresh()
     ctrl.inp.main_high_cool = True
     ctrl.inp.main_low_cool  = True    # both Y1 and Y2 called
-    scenario("Cool: Y1+Y2 both called, no humidity -> MCU selects low stage", ctrl,
-             dict(high_cool=False, low_cool=True),
+    scenario("Cool: Y1+Y2 both called, no humidity -> high stage", ctrl,
+             dict(high_cool=True, low_cool=False),
              verbose=verbose)
 
     # Y1+Y2 together WITH high humidity: MCU escalates to high stage (rule 6)
@@ -850,6 +900,176 @@ def run_all(verbose: bool = False):
              dict(low_cool=True),
              ticks=1,
              verbose=verbose)
+
+    # ─────────────────────────────────────────────
+    # GROUP 14 — Main-house damper + heating modes
+    # (docs/heating-modes-design.md; cfg.main_damper_installed)
+    # ─────────────────────────────────────────────
+
+    def damper_ctrl(damper_open=True):
+        c, clk = fresh()
+        c.cfg.main_damper_installed = True
+        c.inp.main_damper_open      = damper_open
+        return c, clk
+
+    # Not installed: damper relay never energised, even on a zone heat call
+    ctrl, _ = fresh()
+    ctrl.inp.down_heat = True
+    scenario("Damper not installed: downstairs W alone -> no heat, damper relay off", ctrl,
+             dict(low_cool=False, high_cool=False, main_damper_close=False),
+             verbose=verbose)
+
+    # Mode 1: downstairs W alone
+    ctrl, _ = damper_ctrl()
+    ctrl.inp.down_heat = True
+    scenario("Mode 1 – downstairs W: Y1 + B, main damper closed, zones open, no electric", ctrl,
+             dict(low_cool=True, high_cool=False, rev_valve=True, high_heat=False,
+                  main_damper_close=True, down_damper=True, theater_damper=True, fan_on=True),
+             verbose=verbose)
+
+    # Mode 1 never uses electric heat, even when very cold (S4)
+    ctrl, _ = damper_ctrl()
+    ctrl.inp.down_heat = True
+    ctrl.sf.very_cold_outdoor = True
+    scenario("Mode 1 – very cold: still no electric heat (S4)", ctrl,
+             dict(low_cool=True, high_heat=False, main_damper_close=True),
+             verbose=verbose)
+
+    # Mode 1 from the theater thermostat only when the theater zone is enabled
+    ctrl, _ = damper_ctrl()
+    ctrl.inp.theater_heat = True
+    scenario("Mode 1 – theater W with theater zone disabled: ignored", ctrl,
+             dict(low_cool=False, main_damper_close=False),
+             verbose=verbose)
+    ctrl, _ = damper_ctrl()
+    ctrl.cfg.theater_enabled = True
+    ctrl.inp.theater_heat = True
+    scenario("Mode 1 – theater W with theater zone enabled: zone heat", ctrl,
+             dict(low_cool=True, main_damper_close=True, theater_damper=True, down_damper=True),
+             verbose=verbose)
+
+    # Downstairs zone disabled: downstairs thermostat ignored
+    ctrl, _ = damper_ctrl()
+    ctrl.cfg.downstairs_enabled = False
+    ctrl.inp.down_heat = True
+    scenario("Mode 1 – downstairs W with downstairs zone disabled: ignored", ctrl,
+             dict(low_cool=False, main_damper_close=False),
+             verbose=verbose)
+
+    # Mode 2: main W, damper confirmed open
+    ctrl, _ = damper_ctrl()
+    ctrl.inp.main_heat = True
+    ctrl.cfg.theater_enabled = True       # zones enabled but not calling
+    scenario("Mode 2 – main W: Y2 + B, all dampers open, no electric", ctrl,
+             dict(high_cool=True, low_cool=False, rev_valve=True, high_heat=False,
+                  main_damper_close=False, down_damper=True, theater_damper=True),
+             verbose=verbose)
+
+    # Mode 3: main W + very cold
+    ctrl, _ = damper_ctrl()
+    ctrl.inp.main_heat = True
+    ctrl.sf.very_cold_outdoor = True
+    scenario("Mode 3 – main W + very cold: Y2 + B + W2", ctrl,
+             dict(high_cool=True, rev_valve=True, high_heat=True, main_damper_close=False),
+             verbose=verbose)
+
+    # Installed: legacy flags no longer drive heating
+    ctrl, _ = damper_ctrl()
+    ctrl.inp.main_heat = True
+    ctrl.sf.aux_heat_needed  = True
+    ctrl.sf.temp_rising_fast = True
+    scenario("Mode 2 – auxHeatNeeded / tempRisingFast ignored when installed", ctrl,
+             dict(high_cool=True, low_cool=False, high_heat=False),
+             verbose=verbose)
+
+    # S9: whole-house call while damper not confirmed open -> Y1, drive open, no electric
+    ctrl, _ = damper_ctrl(damper_open=False)
+    ctrl.inp.main_heat = True
+    ctrl.sf.very_cold_outdoor = True
+    scenario("S9 – main W, damper not confirmed open: Y1, damper driven open, no W2", ctrl,
+             dict(low_cool=True, high_cool=False, high_heat=False, main_damper_close=False,
+                  rev_valve=True),
+             verbose=verbose)
+    ctrl.inp.main_damper_open = True
+    scenario("S9 – damper confirms open: steps up to Y2 + W2", ctrl,
+             dict(high_cool=True, low_cool=False, high_heat=True, main_damper_close=False),
+             verbose=verbose)
+
+    # Mode 1 -> mode 2 transition: damper opens first, Y2 only once confirmed (S7)
+    ctrl, _ = damper_ctrl(damper_open=False)    # closed from mode 1
+    ctrl.inp.down_heat = True
+    ctrl.tick()
+    ctrl.inp.main_heat = True
+    scenario("S7 – mode 1 -> 2: stays on Y1 while damper opens", ctrl,
+             dict(low_cool=True, high_cool=False, main_damper_close=False),
+             ticks=1, verbose=verbose)
+    ctrl.inp.main_damper_open = True
+    scenario("S7 – mode 1 -> 2: Y2 once damper confirmed open", ctrl,
+             dict(high_cool=True, low_cool=False, main_damper_close=False),
+             ticks=1, verbose=verbose)
+
+    # Mode 2 -> mode 1 transition: Y2 -> Y1 and damper closes in the same cycle
+    ctrl, _ = damper_ctrl()
+    ctrl.inp.main_heat = True
+    ctrl.inp.down_heat = True
+    ctrl.tick()
+    ctrl.inp.main_heat = False
+    scenario("S7 – mode 2 -> 1: Y1 + damper close together", ctrl,
+             dict(low_cool=True, high_cool=False, main_damper_close=True),
+             ticks=1, verbose=verbose)
+
+    # Cooling when installed: Y1 alone -> Y2 (design §7), damper open
+    ctrl, _ = damper_ctrl()
+    ctrl.inp.main_low_cool = True
+    scenario("Installed – main Y1 cooling: high_cool (whole-house airflow)", ctrl,
+             dict(high_cool=True, low_cool=False, rev_valve=False, main_damper_close=False),
+             verbose=verbose)
+    ctrl, _ = damper_ctrl(damper_open=False)
+    ctrl.inp.main_low_cool = True
+    scenario("Installed – cooling, damper not confirmed open: Y1 until it is", ctrl,
+             dict(high_cool=False, low_cool=True, main_damper_close=False),
+             verbose=verbose)
+
+    # Main cool call beats a zone heat call
+    ctrl, _ = damper_ctrl()
+    ctrl.inp.main_low_cool = True
+    ctrl.inp.down_heat     = True
+    scenario("Installed – main cool + downstairs W: cooling wins, damper open", ctrl,
+             dict(high_cool=True, rev_valve=False, main_damper_close=False, down_damper=False),
+             verbose=verbose)
+
+    # Emergency dehumidification beats zone heat
+    ctrl, _ = damper_ctrl()
+    ctrl.inp.down_heat    = True
+    ctrl.sf.humidity_high = True
+    scenario("Installed – humidityHigh + downstairs W: high cool, damper open", ctrl,
+             dict(high_cool=True, rev_valve=False, main_damper_close=False),
+             verbose=verbose)
+
+    # Mode override opens the damper
+    ctrl, _ = damper_ctrl()
+    ctrl.inp.down_heat = True
+    ctrl.cfg.mode_override = True
+    scenario("Installed – mode override: no compressor, damper open", ctrl,
+             dict(low_cool=False, high_cool=False, main_damper_close=False, fan_on=True),
+             verbose=verbose)
+
+    # Idle: damper open
+    ctrl, _ = damper_ctrl(damper_open=False)
+    scenario("Installed – idle: damper open (relay off)", ctrl,
+             dict(main_damper_close=False, fan_on=True, low_cool=False, high_cool=False),
+             verbose=verbose)
+
+    # Reversal lockout: zone heat right after cooling stops -> blocked, damper open
+    ctrl, _ = damper_ctrl()
+    ctrl.inp.main_low_cool = True
+    ctrl.tick()
+    ctrl.inp.main_low_cool = False
+    ctrl.tick()
+    ctrl.inp.down_heat = True
+    scenario("Installed – zone heat within 3 min of cooling: blocked, damper stays open", ctrl,
+             dict(low_cool=False, high_cool=False, main_damper_close=False),
+             ticks=1, verbose=verbose)
 
     return print_summary()
 

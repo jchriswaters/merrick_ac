@@ -45,6 +45,12 @@
   "downstairs_damper": true,
   "vent_open": false,
   "dehumidifier_on": false,
+  "main_damper_close": false,
+
+  "input_main_damper_open": true,
+  "main_damper_installed": false,
+  "main_damper_fault": false,
+  "heat_mode": null,
 
   "indoor_temp_f": 72.4,
   "indoor_humidity_pct": 54.1,
@@ -76,7 +82,10 @@
 | Field | Type | Units | Description |
 |-------|------|-------|-------------|
 | `timestamp` | integer | Unix epoch (s) | Time of reading on Linux side |
-| `mode` | string | — | Derived: `"high_cool"`, `"low_cool"`, `"heat"`, `"fan"`, `"off"` |
+| `mode` | string | — | Derived: `"high_cool"`, `"low_cool"`, `"heat"`, `"dehum"`, `"fan"`, `"off"` |
+| `heat_mode` | string or null | — | Derived from the outputs while heat-pump heating: `"zone"` (heating mode 1, main damper closed), `"whole_house"` (mode 2), `"high"` (mode 3, electric heat on); `null` when not heating. See `docs/heating-modes-design.md`. |
+| `main_damper_installed` | boolean | — | Copy of the config setting: heating modes 1–3 and the main-house damper are in use |
+| `main_damper_fault` | boolean | — | True when the main-house damper has been driven open for more than 180 s without its open switch confirming. Always false when not installed. |
 | `compressor_on` | boolean | — | Derived: `ac_current_a > 5.0` |
 
 **Digital output states (relay positions):**
@@ -92,6 +101,14 @@
 | `downstairs_damper` | boolean | Downstairs zone damper open |
 | `vent_open` | boolean | Fresh-air vent actuator open |
 | `dehumidifier_on` | boolean | Dehumidifier relay active |
+| `main_damper_close` | boolean | Main-house trunk damper relay active = driving closed (false = driving open). Missing with firmware older than 2026-11-28. |
+
+**Digital input states** (`input_*`, one per controller input: main Y1/Y2/W,
+theater Y/W, downstairs Y/W, humidistat, vent timer) include:
+
+| Field | Type | Description |
+|-------|------|-------------|
+| `input_main_damper_open` | boolean | Main-house damper aux switch: true = confirmed fully open. Missing with older firmware. |
 
 **Environmental — indoor (RS485 SHT30 transmitter, addr 0x01):**
 
@@ -155,6 +172,8 @@ always have current setpoints without needing to poll.
   "vent_minutes_per_hour": 10,
   "mode_override": "auto",
   "heat_pump_min_temp_f": 40,
+  "high_heat_outdoor_temp_f": 10,
+  "main_damper_installed": false,
   "free_cool_max_temp_f": 60,
   "high_humidity_pct": 80,
   "dehum_max_minutes": 20,
@@ -169,7 +188,9 @@ always have current setpoints without needing to poll.
 | `theater_enabled` | boolean | `false` | Theater zone damper logic active |
 | `vent_minutes_per_hour` | integer | `10` | Fresh-air vent open time per hour (0 = disabled, 60 = always open) |
 | `mode_override` | string | `"auto"` | `"auto"` = normal operation; `"off"` = force system off |
-| `heat_pump_min_temp_f` | integer | `40` | Outdoor temp (°F) below which aux electric heat is also engaged |
+| `heat_pump_min_temp_f` | integer | `40` | Main damper **not** installed: outdoor temp (°F) below which aux electric heat is also engaged |
+| `high_heat_outdoor_temp_f` | integer | `10` | Main damper installed: outdoor temp (°F) below which whole-house heat adds electric heat (heating mode 3) |
+| `main_damper_installed` | boolean | `false` | Heating modes 1–3, the main-house damper (D0) and its open feedback (D1) are in use |
 | `free_cool_max_temp_f` | integer | `60` | Outdoor temp (°F) below which free-cooling vent is allowed to open |
 | `high_humidity_pct` | integer | `80` | Outdoor humidity (%RH) at or above which fresh-air vent is forced closed |
 | `dehum_max_minutes` | integer | `20` | Minutes dehumidifier runs alone before system switches to high_cool |
@@ -206,6 +227,8 @@ Accepted keys and validation ranges:
 | Key | Type | Min | Max |
 |-----|------|-----|-----|
 | `heat_pump_min_temp_f` | integer | 20 | 60 |
+| `high_heat_outdoor_temp_f` | integer | -10 | 40 |
+| `main_damper_installed` | boolean | — | — |
 | `free_cool_max_temp_f` | integer | 40 | 80 |
 | `high_humidity_pct` | integer | 50 | 100 |
 | `dehum_max_minutes` | integer | 5 | 120 |
@@ -300,24 +323,26 @@ InfluxDB. Tag by `mode` for easy filtering of power consumption by operating mod
 
 ---
 
-## MCU → Linux Compact Key Map
+## MCU → Linux Bitmask Format
 
-The MCU exposes only relay output states via Bridge RPC (compact JSON to reduce
-payload size). The Linux bridge daemon expands these short keys to human-readable
-field names and merges them with sensor and power data read directly from the RS485
-bus before publishing to MQTT.
+The MCU returns relay outputs and controller inputs over Bridge RPC as strings of
+`'0'`/`'1'`, one character per field, in this order. `bridge_daemon.py` and the
+desktop HMI expand them to the field names above. Firmware older than 2026-11-28
+returns only the first 9 characters of each; readers treat missing characters as
+missing fields.
 
-| MCU key | Full field name        | Source        |
-|---------|------------------------|---------------|
-| `hc`    | `high_cool`            | MCU via Bridge |
-| `lc`    | `low_cool`             | MCU via Bridge |
-| `hh`    | `high_heat`            | MCU via Bridge |
-| `rv`    | `reversing_valve`      | MCU via Bridge |
-| `fn`    | `fan_on`               | MCU via Bridge |
-| `td`    | `theater_damper`       | MCU via Bridge |
-| `dd`    | `downstairs_damper`    | MCU via Bridge |
-| `vo`    | `vent_open`            | MCU via Bridge |
-| `dh`    | `dehumidifier_on`      | MCU via Bridge |
+| Index | `get_outputs` | `get_inputs` |
+|-------|---------------|--------------|
+| 0 | `high_cool` | `input_main_low_cool` |
+| 1 | `low_cool` | `input_main_high_cool` |
+| 2 | `high_heat` | `input_main_heat` |
+| 3 | `reversing_valve` | `input_theater_cool` |
+| 4 | `theater_damper` | `input_theater_heat` |
+| 5 | `downstairs_damper` | `input_downstairs_cool` |
+| 6 | `vent_open` | `input_downstairs_heat` |
+| 7 | `dehumidifier_on` | `input_high_humidity` |
+| 8 | `fan_on` | `input_vent_in` |
+| 9 | `main_damper_close` | `input_main_damper_open` |
 
 All sensor and power fields (`indoor_*`, `outdoor_*`, `ac_*`, `dehum_*`) are added
 directly by `bridge_daemon.py` from RS485 reads — they are not sourced from the MCU.

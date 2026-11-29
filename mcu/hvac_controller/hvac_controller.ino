@@ -4,14 +4,17 @@
  *
  * Controls a Unico mini-duct HVAC system with:
  *   - 3-zone thermostat inputs (main, downstairs, theater)
- *   - 9 relay outputs (cooling stages, heat, reversing valve,
- *     fan, zone dampers, vent, dehumidifier)
+ *   - 10 relay outputs (cooling stages, heat, reversing valve,
+ *     fan, zone dampers, main-house damper, vent, dehumidifier)
+ *   - main-house damper open-position feedback input
+ *   - heating modes 1-3 when the main-house damper is installed
+ *     (docs/heating-modes-design.md)
  *   - Arduino Bridge RPC to Linux side (MQTT + web config)
  *
  * All sensor and power monitoring is handled by the Linux side
  * (bridge_daemon.py) via a USB-RS485 adapter connected to the
  * QRB2210 USB port. The Linux side evaluates all temperature and
- * humidity thresholds and pushes five pre-computed SensorFlags to
+ * humidity thresholds and pushes pre-computed SensorFlags to
  * the MCU via Bridge RPC every ~10 seconds.
  *
  * The MCU handles digital I/O and real-time relay safety only.
@@ -43,6 +46,8 @@ const uint8_t PIN_DOWNSTAIRS_COOL   = 7;   // Downstairs thermostat Y
 const uint8_t PIN_DOWNSTAIRS_HEAT   = 8;   // Downstairs thermostat W
 const uint8_t PIN_HIGH_HUMIDITY     = 9;   // External humidity controller (HIGH = humid)
 const uint8_t PIN_VENT_IN           = 10;  // Humidity controller timer output
+const uint8_t PIN_MAIN_DAMPER_OPEN  = 1;   // Main-house damper aux switch (Belimo S1A/S2A):
+                                           //   HIGH = damper confirmed fully open
 
 // Digital outputs — active-HIGH into 8+1 channel optocoupler relay board
 // Logic side VCC = Arduino 3.3V; coil side VCC = Arduino 5V
@@ -56,6 +61,9 @@ const uint8_t PIN_DOWNSTAIRS_DAMPER = 16;  // Downstairs zone damper open
 const uint8_t PIN_VENT_OUT          = 17;  // Fresh-air vent actuator open
 const uint8_t PIN_DEHUMIDIFIER      = 18;  // Dehumidifier on
 const uint8_t PIN_FAN               = 19;  // Unico G wire — fan-only / dehumidifier assist
+const uint8_t PIN_MAIN_DAMPER_CLOSE = 0;   // Main-house trunk damper (Belimo LMB24-3-T via SPDT
+                                           //   relay): HIGH = relay energised = drive CLOSED.
+                                           //   Relay off (incl. MCU reset / power loss) = drive OPEN.
 
 // ─────────────────────────────────────────────────────────────
 // CONFIGURATION  (updated by Linux side via Bridge RPC)
@@ -75,6 +83,10 @@ struct Config {
   int8_t  freeCoolMaxTempF  = 60;    // outdoor °F below which free-cooling vent opens
   uint8_t highHumidityPct   = 80;    // outdoor %RH at or above which vent is forced off
   uint8_t dehumMaxMinutes   = 20;    // dehumidifier-only runtime before forced high_cool
+  bool    mainDamperInstalled = false; // true = heating modes 1–3 (docs/heating-modes-design.md):
+                                       //   main-house damper + open feedback in use, Unico Y1 is
+                                       //   the zone-airflow preset, whole-house cooling uses Y2.
+                                       //   false = legacy logic; D0 never energised, D1 ignored.
 };
 
 // ─────────────────────────────────────────────────────────────
@@ -94,6 +106,8 @@ struct SensorFlags {
   bool ventBlocked       = false;  // outdoor humidity >= highHumidityPct → vent must stay off
   bool humidityModerate  = false;  // indoor RH >= indoorHumidityLowPct  → dehumidifier-only no longer "safe enough"
   bool humidityHigh      = false;  // indoor RH >= indoorHumidityHighPct → emergency: force high_cool, kill dehumidifier
+  bool veryColdOutdoor   = false;  // outdoor < high-heat threshold (default 10 °F) → heating mode 3
+                                   //   (used only when cfg.mainDamperInstalled)
 };
 
 // ─────────────────────────────────────────────────────────────
@@ -110,6 +124,7 @@ struct Inputs {
   bool downHeat     = false;  // D8
   bool highHumidity = false;  // D9
   bool ventIn       = false;  // D10
+  bool mainDamperOpen = false; // D1 — main-house damper confirmed fully open
 };
 
 // ─────────────────────────────────────────────────────────────
@@ -126,6 +141,7 @@ struct Outputs {
   bool ventOut       = false;  // D17
   bool dehumOn       = false;  // D18
   bool fanOn         = false;  // D19 — Unico G wire
+  bool mainDamperClose = false; // D0 — true = main-house damper driven closed
 };
 
 // ─────────────────────────────────────────────────────────────
@@ -173,14 +189,16 @@ unsigned long ventHourStartMs = 0;
 // ── Input override (HMI simulation) ─────────────────────────────
 // Lets the desktop HMI force thermostat inputs on/off for testing,
 // without physically triggering a thermostat.  Bit order matches the
-// get_inputs bitmask (index 0-8):
+// get_inputs bitmask (index 0-9):
 //   0 mainLowCool 1 mainHighCool 2 mainHeat 3 theaterCool 4 theaterHeat
-//   5 downCool 6 downHeat 7 highHumidity 8 ventIn
+//   5 downCool 6 downHeat 7 highHumidity 8 ventIn 9 mainDamperOpen
 //   inputOverrideMask  bit i = 1 → input i is forced (ignores hardware)
 //   inputOverrideValue bit i     → forced state for input i
 // Volatile: cleared on MCU reset/power cycle.  Overridden inputs still
 // pass through runZoneLogic(), so all equipment safety interlocks
 // (compressor 3-min lockout, heat/cool mutual exclusion) remain enforced.
+const uint8_t  NUM_INPUTS = 10;
+const uint16_t INPUT_MASK_ALL = (1u << NUM_INPUTS) - 1;   // 0x3FF
 uint16_t inputOverrideMask  = 0;
 uint16_t inputOverrideValue = 0;
 
@@ -207,13 +225,14 @@ bool checkVentTimer() {
 
 // ─────────────────────────────────────────────────────────────
 // readDigitalInputs
-// Read all nine thermostat / humidity input pins.
+// Read the nine thermostat / humidity input pins and the main-house
+// damper open switch.
 // All inputs are active-HIGH (relay contact to 3.3V; INPUT_PULLDOWN).
 // ─────────────────────────────────────────────────────────────
 
 void readDigitalInputs() {
   // Read the physical pins (active-HIGH).
-  bool phys[9];
+  bool phys[NUM_INPUTS];
   phys[0] = (digitalRead(PIN_MAIN_LOW_COOL)    == HIGH);
   phys[1] = (digitalRead(PIN_MAIN_HIGH_COOL)   == HIGH);
   phys[2] = (digitalRead(PIN_MAIN_HEAT)        == HIGH);
@@ -223,11 +242,12 @@ void readDigitalInputs() {
   phys[6] = (digitalRead(PIN_DOWNSTAIRS_HEAT)  == HIGH);
   phys[7] = (digitalRead(PIN_HIGH_HUMIDITY)    == HIGH);
   phys[8] = (digitalRead(PIN_VENT_IN)          == HIGH);
+  phys[9] = (digitalRead(PIN_MAIN_DAMPER_OPEN) == HIGH);
 
   // Apply HMI overrides: where a mask bit is set, substitute the forced
   // value; otherwise use the live hardware reading.
-  bool eff[9];
-  for (int i = 0; i < 9; i++) {
+  bool eff[NUM_INPUTS];
+  for (int i = 0; i < NUM_INPUTS; i++) {
     if (inputOverrideMask & (1u << i)) {
       eff[i] = ((inputOverrideValue >> i) & 1u) != 0;
     } else {
@@ -244,6 +264,7 @@ void readDigitalInputs() {
   inp.downHeat     = eff[6];
   inp.highHumidity = eff[7];
   inp.ventIn       = eff[8];
+  inp.mainDamperOpen = eff[9];
 }
 
 // ─────────────────────────────────────────────────────────────
@@ -296,11 +317,30 @@ void runZoneLogic() {
     mainCoolCall = false;
   }
 
+  // Zone heat call (heating mode 1): downstairs or theater thermostat calling
+  // heat while the main thermostat is not.  Used only with the main-house
+  // damper installed; a zone whose "enabled" setting is off is ignored.
+  bool zoneHeatCall = cfg.mainDamperInstalled &&
+                      ((cfg.downstairsEnabled && inp.downHeat) ||
+                       (cfg.theaterEnabled    && inp.theaterHeat));
+
   // ═══════════════════════════════════════════════════════════
   // COMPRESSOR / HEAT LOGIC
   // ═══════════════════════════════════════════════════════════
 
-  if (mainHeatCall) {
+  if (mainHeatCall && cfg.mainDamperInstalled) {
+    // ── Heating modes 2 / 3: whole-house heat ──────────────────
+    // Y2 = whole-house airflow preset; the Bosch sets its own capacity.
+    // Mode 3 adds electric heat stage 1 (W/W2) in very cold weather.
+    // Y2 is downgraded to Y1 below until the main damper is confirmed open.
+    desired.revValve = true;
+    desired.fanOn    = true;
+    desired.highCool = true;
+    if (sf.veryColdOutdoor) {
+      desired.highHeat = true;
+    }
+
+  } else if (mainHeatCall) {
     // ── Rules 2–4: Heat pump heating, optional aux electric ───
     desired.revValve = true;   // B-type: energise reversing valve for heating
     desired.fanOn    = true;
@@ -333,11 +373,23 @@ void runZoneLogic() {
     //   • Y2 (mainHighCool) — rule 1 / standard 2-stage thermostat → high
     //   • highHumidity      — rule 6, humidistat moisture removal → high
     //   • otherwise         — rule 5, low stage on Y1 alone
-    if (sf.humidityHigh || inp.mainHighCool || inp.highHumidity) {
+    //   • main damper installed — Y1 is the zone-airflow preset, so all
+    //                             whole-house cooling uses Y2 (design §7)
+    if (sf.humidityHigh || inp.mainHighCool || inp.highHumidity ||
+        cfg.mainDamperInstalled) {
       desired.highCool = true;
     } else {
       desired.lowCool = true;
     }
+
+  } else if (zoneHeatCall) {
+    // ── Heating mode 1: zone heat (downstairs + theater only) ──
+    // Y1 = zone-airflow preset (450–500 CFM), main-house damper closed,
+    // downstairs and theater dampers open.  Never electric heat (rule S4).
+    desired.revValve        = true;
+    desired.fanOn           = true;
+    desired.lowCool         = true;
+    desired.mainDamperClose = true;
 
   } else {
     // ── No main cool / heat call, indoor humidity not yet "high" ──
@@ -445,6 +497,38 @@ void runZoneLogic() {
   }
 
   // ─────────────────────────────────────────────────────────
+  // MAIN-HOUSE DAMPER SAFETY (docs/heating-modes-design.md §6)
+  //
+  // S9: Y2 (whole-house airflow, ~1250 CFM) only while the damper's aux
+  //     switch confirms it is fully open.  Until then the damper is driven
+  //     open and the compressor runs on Y1 (zone airflow), which is safe in
+  //     any damper position.  This also gives the S7 sequencing: the damper
+  //     is open before full airflow starts.  A damper that never confirms
+  //     open leaves whole-house calls on Y1; the Linux side flags the fault.
+  // S1: electric heat (W/W2) only with Y2.
+  // S2: damper closed only while Y1 is on and Y2 is off.
+  // Not installed: D0 never energised; D1 ignored.
+  // ─────────────────────────────────────────────────────────
+
+  if (cfg.mainDamperInstalled) {
+    if (desired.highCool) {
+      desired.mainDamperClose = false;
+      if (!inp.mainDamperOpen) {
+        desired.highCool = false;
+        desired.lowCool  = true;
+      }
+    }
+    if (!desired.highCool) {
+      desired.highHeat = false;
+    }
+    if (!(desired.lowCool && !desired.highCool)) {
+      desired.mainDamperClose = false;
+    }
+  } else {
+    desired.mainDamperClose = false;
+  }
+
+  // ─────────────────────────────────────────────────────────
   // ZONE DAMPER LOGIC (rules 10–11)
   //
   // While the system is ACTIVELY heating or cooling, a secondary zone's
@@ -459,8 +543,13 @@ void runZoneLogic() {
   bool mainIsHeating = desired.revValve && (desired.lowCool || desired.highCool);
   bool mainIsCooling = !desired.revValve && (desired.lowCool || desired.highCool);
 
+  // With the main-house damper installed, every heating mode opens both
+  // zone dampers: modes 2/3 heat the whole house, and mode 1 forces the
+  // theater open as a bypass for the downstairs zone (design §5.2).
+  bool allZonesOpenForHeat = cfg.mainDamperInstalled && mainIsHeating;
+
   // Theater damper (gated by theaterEnabled config flag)
-  if (!cfg.theaterEnabled) {
+  if (!cfg.theaterEnabled || allZonesOpenForHeat) {
     desired.theaterDamper = true;            // zone disabled: always open
   } else if (mainIsCooling) {
     desired.theaterDamper = inp.theaterCool; // open only if zone calling cool too
@@ -471,8 +560,8 @@ void runZoneLogic() {
   }
 
   // Downstairs damper (gated by downstairsEnabled config flag)
-  if (!cfg.downstairsEnabled) {
-    desired.downDamper = true;            // zone disabled: always open
+  if (!cfg.downstairsEnabled || allZonesOpenForHeat) {
+    desired.downDamper = true;            // zone disabled / heating mode 1-3: open
   } else if (mainIsCooling) {
     desired.downDamper = inp.downCool;    // open only if zone calling cool too
   } else if (mainIsHeating) {
@@ -517,6 +606,7 @@ void applyOutputs() {
   digitalWrite(PIN_DOWNSTAIRS_DAMPER, out.downDamper    ? HIGH : LOW);
   digitalWrite(PIN_VENT_OUT,          out.ventOut       ? HIGH : LOW);
   digitalWrite(PIN_DEHUMIDIFIER,      out.dehumOn       ? HIGH : LOW);
+  digitalWrite(PIN_MAIN_DAMPER_CLOSE, out.mainDamperClose ? HIGH : LOW);
 }
 
 // ─────────────────────────────────────────────────────────────
@@ -528,18 +618,20 @@ void applyOutputs() {
 //
 // Python bridge_daemon.py calls these via Bridge.call() every ~10 s.
 //
-// Output bitmask order (9 chars, index 0-8):
+// Output bitmask order (10 chars, index 0-9):
 //   highCool lowCool highHeat revValve theaterDamper downDamper
-//   ventOut dehumOn fanOn
+//   ventOut dehumOn fanOn mainDamperClose
 //
-// Input bitmask order (9 chars, index 0-8):
+// Input bitmask order (10 chars, index 0-9):
 //   mainLowCool mainHighCool mainHeat theaterCool theaterHeat
-//   downCool downHeat highHumidity ventIn
+//   downCool downHeat highHumidity ventIn mainDamperOpen
+//
+// New fields are appended, so readers that only know the first 9 still work.
 // ─────────────────────────────────────────────────────────────
 
-// Linux calls get_outputs() → 9-char relay bitmask ("0"/"1" per relay)
+// Linux calls get_outputs() → 10-char relay bitmask ("0"/"1" per relay)
 static String rpc_get_outputs() {
-  char buf[10];
+  char buf[11];
   buf[0] = out.highCool      ? '1' : '0';
   buf[1] = out.lowCool       ? '1' : '0';
   buf[2] = out.highHeat      ? '1' : '0';
@@ -549,13 +641,14 @@ static String rpc_get_outputs() {
   buf[6] = out.ventOut       ? '1' : '0';
   buf[7] = out.dehumOn       ? '1' : '0';
   buf[8] = out.fanOn         ? '1' : '0';
-  buf[9] = '\0';
+  buf[9] = out.mainDamperClose ? '1' : '0';
+  buf[10] = '\0';
   return String(buf);
 }
 
-// Linux calls get_inputs() → 9-char thermostat/humidity input bitmask
+// Linux calls get_inputs() → 10-char thermostat/humidity/damper input bitmask
 static String rpc_get_inputs() {
-  char buf[10];
+  char buf[11];
   buf[0] = inp.mainLowCool  ? '1' : '0';
   buf[1] = inp.mainHighCool ? '1' : '0';
   buf[2] = inp.mainHeat     ? '1' : '0';
@@ -565,14 +658,15 @@ static String rpc_get_inputs() {
   buf[6] = inp.downHeat     ? '1' : '0';
   buf[7] = inp.highHumidity ? '1' : '0';
   buf[8] = inp.ventIn       ? '1' : '0';
-  buf[9] = '\0';
+  buf[9] = inp.mainDamperOpen ? '1' : '0';
+  buf[10] = '\0';
   return String(buf);
 }
 
-// Linux calls set_flags(hpo, ahn, trf, vok, vbl, hmod, hhi) → pushes SensorFlags.
+// Linux calls set_flags(hpo, ahn, trf, vok, vbl, hmod, hhi, vco) → pushes SensorFlags.
 // Arg order MUST match push_sensor_flags_to_mcu() in linux/bridge_daemon.py.
 static bool rpc_set_flags(bool hpo, bool ahn, bool trf, bool vok, bool vbl,
-                          bool hmod, bool hhi) {
+                          bool hmod, bool hhi, bool vco) {
   sf.heatPumpOk       = hpo;
   sf.auxHeatNeeded    = ahn;
   sf.tempRisingFast   = trf;
@@ -580,43 +674,45 @@ static bool rpc_set_flags(bool hpo, bool ahn, bool trf, bool vok, bool vbl,
   sf.ventBlocked      = vbl;
   sf.humidityModerate = hmod;
   sf.humidityHigh     = hhi;
+  sf.veryColdOutdoor  = vco;
   return true;
 }
 
-// Linux calls set_config(te, vph, mo, dmm, de) → pushes Config.
+// Linux calls set_config(te, vph, mo, dmm, de, mdi) → pushes Config.
 // Arg order MUST match push_config_to_mcu() in linux/bridge_daemon.py.
-static bool rpc_set_config(bool te, int vph, bool mo, int dmm, bool de) {
+static bool rpc_set_config(bool te, int vph, bool mo, int dmm, bool de, bool mdi) {
   cfg.theaterEnabled    = te;
   cfg.ventMinPerHour    = (uint8_t)constrain(vph, 0, 60);
   cfg.modeOverride      = mo;
   cfg.dehumMaxMinutes   = (uint8_t)constrain(dmm, 5, 120);
   cfg.downstairsEnabled = de;
+  cfg.mainDamperInstalled = mdi;
   return true;
 }
 
 // HMI calls set_input_override(mask, value) → force thermostat inputs.
 //   mask:  bit i = 1 means input i is overridden (ignores hardware pin)
 //   value: bit i     forced state for input i when overridden
-// Bit order matches get_inputs (index 0-8).  Call (0, 0) to clear all
+// Bit order matches get_inputs (index 0-9).  Call (0, 0) to clear all
 // overrides and return every input to live hardware.
 static bool rpc_set_input_override(int mask, int value) {
-  inputOverrideMask  = (uint16_t)(mask  & 0x1FF);   // 9 valid bits
-  inputOverrideValue = (uint16_t)(value & 0x1FF);
+  inputOverrideMask  = (uint16_t)(mask  & INPUT_MASK_ALL);   // 10 valid bits
+  inputOverrideValue = (uint16_t)(value & INPUT_MASK_ALL);
   return true;
 }
 
-// HMI calls get_input_override() → 9-char string, one char per input:
+// HMI calls get_input_override() → 10-char string, one char per input:
 //   '-' = auto (live hardware), '1' = forced ON, '0' = forced OFF
 static String rpc_get_input_override() {
-  char buf[10];
-  for (int i = 0; i < 9; i++) {
+  char buf[NUM_INPUTS + 1];
+  for (int i = 0; i < NUM_INPUTS; i++) {
     if (inputOverrideMask & (1u << i)) {
       buf[i] = ((inputOverrideValue >> i) & 1u) ? '1' : '0';
     } else {
       buf[i] = '-';
     }
   }
-  buf[9] = '\0';
+  buf[NUM_INPUTS] = '\0';
   return String(buf);
 }
 
@@ -650,12 +746,13 @@ static String rpc_get_input_override() {
 //   ┌──────────────────────────────────────────┐
 //   │      col 1   col 5   col 9   col 11      │
 //   │ r 0:  HC      LC      HH       ♥          │
-//   │ r 3:  RV      TD      DD                  │
+//   │ r 3:  RV      TD      DD       MD         │
 //   │ r 6:  FN      VO      DH                  │
 //   └──────────────────────────────────────────┘
 //   HC=high_cool  LC=low_cool   HH=high_heat
 //   RV=rev_valve  TD=theater    DD=downstairs
 //   FN=fan        VO=vent_out   DH=dehumidifier
+//   MD=main-house damper driven closed
 //   Lit = relay energised, dark = off.
 // ─────────────────────────────────────────────────────────────
 
@@ -747,6 +844,8 @@ static void matDrawRelays(uint8_t fr[][12]) {
   fr[6][C[0]] = out.fanOn         ? 1 : 0;  // FN
   fr[6][C[1]] = out.ventOut       ? 1 : 0;  // VO
   fr[6][C[2]] = out.dehumOn       ? 1 : 0;  // DH
+
+  fr[3][11]   = out.mainDamperClose ? 1 : 0; // MD
 }
 
 // Call from loop() — draws the current page and ticks heartbeat/flip
@@ -783,6 +882,7 @@ void setup() {
   digitalWrite(PIN_DOWNSTAIRS_DAMPER, LOW);
   digitalWrite(PIN_VENT_OUT,          LOW);
   digitalWrite(PIN_DEHUMIDIFIER,      LOW);
+  digitalWrite(PIN_MAIN_DAMPER_CLOSE, LOW);   // damper relay off = drive open
 
   pinMode(PIN_HIGH_COOL,         OUTPUT);
   pinMode(PIN_LOW_COOL,          OUTPUT);
@@ -793,6 +893,7 @@ void setup() {
   pinMode(PIN_DOWNSTAIRS_DAMPER, OUTPUT);
   pinMode(PIN_VENT_OUT,          OUTPUT);
   pinMode(PIN_DEHUMIDIFIER,      OUTPUT);
+  pinMode(PIN_MAIN_DAMPER_CLOSE, OUTPUT);
 
   // ── Configure input pins ────────────────────────────────────
   // INPUT_PULLDOWN: pin reads LOW when relay is open (no call).
@@ -806,6 +907,7 @@ void setup() {
   pinMode(PIN_DOWNSTAIRS_HEAT,  INPUT_PULLDOWN);
   pinMode(PIN_HIGH_HUMIDITY,    INPUT_PULLDOWN);
   pinMode(PIN_VENT_IN,          INPUT_PULLDOWN);
+  pinMode(PIN_MAIN_DAMPER_OPEN, INPUT_PULLDOWN);
 
   // ── Serial debug (USB-C during commissioning) ───────────────
   Serial.begin(115200);

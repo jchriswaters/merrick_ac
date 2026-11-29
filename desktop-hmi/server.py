@@ -96,6 +96,7 @@ OUTPUTS = [
     ("vent_open",          "Fresh-Air Vent",     "Open when energized"),
     ("dehumidifier_on",    "Dehumidifier",       "Standalone dehumidifier"),
     ("fan_on",             "Fan",                "Unico G - air handler fan"),
+    ("main_damper_close",  "Main Damper Closed", "Main-house trunk damper - driven closed when energized"),
 ]
 INPUTS = [
     ("input_main_low_cool",      "Main Y1",        "Main thermostat - low cool call"),
@@ -107,6 +108,7 @@ INPUTS = [
     ("input_downstairs_heat",    "Downstairs W",   "Downstairs thermostat - heat call"),
     ("input_high_humidity",      "Humidistat",     "External humidity controller alarm"),
     ("input_vent_in",            "Vent Timer",     "External humidity controller vent timer"),
+    ("input_main_damper_open",   "Main Damper Open", "Main-house damper aux switch - fully open"),
 ]
 
 # Editable system settings.  Must match SETCONFIG_SCHEMA in
@@ -115,7 +117,9 @@ INPUTS = [
 # to render the input controls.
 CONFIG_FIELDS = [
     # (key,                       label,                                unit, kind,         min, max, choices,        help)
-    ("heat_pump_min_temp_f",      "Heat pump min outdoor temp",         "°F", "int",         20,  60, None,           "Auxiliary electric heat engages when outdoor temperature is below this."),
+    ("main_damper_installed",     "Main damper installed",              "",   "bool",      None,None, None,           "On = heating modes 1-3: downstairs/theater-only zone heat with the main-house damper closed, whole-house heat and cooling on Y2, electric heat below the high-heat temperature. Turn on only after the damper, its open switch and the Unico Y1 airflow change are in place."),
+    ("high_heat_outdoor_temp_f",  "High-heat outdoor temp",             "°F", "int",        -10,  40, None,           "Main damper installed only: below this outdoor temperature, whole-house heat adds electric heat stage 1 (heating mode 3)."),
+    ("heat_pump_min_temp_f",      "Heat pump min outdoor temp",         "°F", "int",         20,  60, None,           "Main damper not installed only: auxiliary electric heat engages when outdoor temperature is below this."),
     ("free_cool_max_temp_f",      "Free-cooling max outdoor temp",      "°F", "int",         40,  80, None,           "Fresh-air vent opens for free cooling when outdoor temperature is below this."),
     ("high_humidity_pct",         "Outdoor humidity vent limit",        "%",  "int",         50, 100, None,           "Fresh-air vent is forced off when outdoor humidity is at or above this."),
     ("indoor_humidity_low_pct",   "Indoor humidity (low / soft)",       "%",  "int",         30,  70, None,           "Below this indoor RH, the dehumidifier alone is considered sufficient (humidistat → dehumidifier-only)."),
@@ -544,7 +548,8 @@ class LocalControllerSession:
 def parse_bitmask(s: str, fields: list[tuple[str, str, str]]) -> dict[str, bool]:
     """Convert a '01010...' bitmask string from the MCU to a {name: bool} dict.
 
-    The MCU rpc_get_outputs / rpc_get_inputs functions return a 9-character
+    The MCU rpc_get_outputs / rpc_get_inputs functions return a 10-character
+    (9 on older firmware)
     string where index 0 corresponds to the first field (LSB-first ordering).
     """
     out = {}
@@ -558,7 +563,7 @@ def parse_bitmask(s: str, fields: list[tuple[str, str, str]]) -> dict[str, bool]
 
 
 def parse_override(s: str, fields: list[tuple[str, str, str]]) -> dict[str, str]:
-    """Convert the get_input_override 9-char string to {name: mode}.
+    """Convert the get_input_override 10-char string to {name: mode}.
 
     Each char: '-' = auto (live hardware), '1' = forced ON, '0' = forced OFF.
     """
@@ -657,6 +662,12 @@ async def collect_status(session: ControllerSession) -> dict:
         elif fn:                snapshot["mode"] = "fan"
         else:                   snapshot["mode"] = "off"
         snapshot["compressor_on"] = hc or lc
+        # Heating mode (docs/heating-modes-design.md): mirrors bridge
+        # daemon's derive_heat_mode().
+        if not ((hc or lc) and rv):          snapshot["heat_mode"] = None
+        elif outs.get("main_damper_close"):  snapshot["heat_mode"] = "zone"
+        elif outs.get("high_heat"):          snapshot["heat_mode"] = "high"
+        else:                                snapshot["heat_mode"] = "whole_house"
 
     # Current system config (retained MQTT topic from the bridge daemon)
     cfg_msg = await cfg_task
@@ -696,6 +707,8 @@ async def collect_status(session: ControllerSession) -> dict:
         # depth — the bridge sees the same RPC channel and decides).
         snapshot["mcu_healthy"]   = mqtt.get("mcu_healthy")
         snapshot["mcu_silence_s"] = mqtt.get("mcu_silence_s")
+        # Main-house damper driven open but not confirmed open in time.
+        snapshot["main_damper_fault"] = bool(mqtt.get("main_damper_fault", False))
 
     return snapshot
 

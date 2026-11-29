@@ -116,7 +116,7 @@ The override state is volatile — it clears on MCU reset/power-cycle.
 
 - MCU RPC `set_input_override(mask, value)` — `mask` bit i = override
   input i; `value` bit i = forced state.  `(0, 0)` clears all.
-- MCU RPC `get_input_override()` → 9-char string (`-`=auto, `1`=on,
+- MCU RPC `get_input_override()` → 10-char string (9 on older firmware) (`-`=auto, `1`=on,
   `0`=off), polled each cycle so the UI stays in sync even if another
   client changes it.
 - The browser sends `{type:"override", key, mode}` or

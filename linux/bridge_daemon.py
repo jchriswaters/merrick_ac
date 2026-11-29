@@ -117,17 +117,25 @@ TEMP_RISE_WINDOW_S   = 900.0       # 15-minute evaluation window
 TEMP_RISE_THRESH_F   = 1.0         # indoor must rise ≥ 1 °F in window → "keeping up"
 
 # MCU RPC bitmask field order — must match rpc_get_outputs / rpc_get_inputs
-# in hvac_controller.ino (positional, index 0-8).
+# in hvac_controller.ino (positional, index 0-9).  Older firmware returns
+# only the first 9 characters; missing fields are simply left out.
 MCU_OUTPUT_FIELDS = [
     "high_cool", "low_cool", "high_heat", "reversing_valve",
     "theater_damper", "downstairs_damper", "vent_open", "dehumidifier_on", "fan_on",
+    "main_damper_close",
 ]
 MCU_INPUT_FIELDS = [
     "input_main_low_cool", "input_main_high_cool", "input_main_heat",
     "input_theater_cool",  "input_theater_heat",
     "input_downstairs_cool", "input_downstairs_heat",
     "input_high_humidity", "input_vent_in",
+    "input_main_damper_open",
 ]
+
+# Main-house damper: the Belimo LMB24-3-T takes ~95 s end to end.  If it has
+# been driven open this long without its aux switch confirming open, flag a
+# fault (the MCU keeps whole-house calls on Y1 airflow meanwhile).
+MAIN_DAMPER_OPEN_TIMEOUT_S = 180.0
 
 # ──────────────────────────────────────────────────────────────
 # DEFAULT CONFIG  (overridden by CONFIG_PATH when it exists)
@@ -142,7 +150,9 @@ DEFAULT_CONFIG: dict = {
     "downstairs_enabled":       True,
     "vent_minutes_per_hour":    10,
     "mode_override":            "auto",        # "auto" | "off"
-    "heat_pump_min_temp_f":     40,            # aux heat engages below this °F
+    "heat_pump_min_temp_f":     40,            # legacy (no main damper): aux heat engages below this °F
+    "high_heat_outdoor_temp_f": 10,            # main damper installed: heating mode 3 below this °F
+    "main_damper_installed":    False,         # True = heating modes 1-3 + main damper/feedback in use
     "free_cool_max_temp_f":     60,            # free-cooling vent opens below this °F
     "high_humidity_pct":        80,            # OUTDOOR humidity — vent forced off at or above this %RH
     "indoor_humidity_low_pct":  55,            # INDOOR humidity — dehumidifier-only is sufficient below this %RH
@@ -161,6 +171,8 @@ DEFAULT_CONFIG: dict = {
 # Allowed keys, (min, max, type) — None = no range check
 SETCONFIG_SCHEMA: dict = {
     "heat_pump_min_temp_f":     (20,   60, int),
+    "high_heat_outdoor_temp_f": (-10,  40, int),
+    "main_damper_installed":    (None, None, bool),
     "free_cool_max_temp_f":     (40,   80, int),
     "high_humidity_pct":        (50,  100, int),
     "indoor_humidity_low_pct":  (30,   70, int),
@@ -485,6 +497,7 @@ def compute_sensor_flags(
     Returns cautious defaults if sensor readings are unavailable.
     """
     heat_min      = cfg["heat_pump_min_temp_f"]
+    high_heat_max = cfg.get("high_heat_outdoor_temp_f", 10)
     cool_max      = cfg["free_cool_max_temp_f"]
     hum_limit     = cfg["high_humidity_pct"]
     in_hum_low    = cfg["indoor_humidity_low_pct"]
@@ -494,11 +507,14 @@ def compute_sensor_flags(
     if outdoor_temp_f is not None:
         heat_pump_ok    = outdoor_temp_f >= heat_min
         aux_heat_needed = outdoor_temp_f < heat_min
+        very_cold       = outdoor_temp_f < high_heat_max
         vent_temp_ok    = outdoor_temp_f < cool_max
     else:
-        log.warning("Outdoor temp unavailable — defaulting heatPumpOk=True, ventTempOk=False")
+        log.warning("Outdoor temp unavailable — defaulting heatPumpOk=True, "
+                    "veryColdOutdoor=False, ventTempOk=False")
         heat_pump_ok    = True
         aux_heat_needed = False
+        very_cold       = False   # no electric heat without a reading
         vent_temp_ok    = False
 
     if outdoor_humidity_pct is not None:
@@ -537,6 +553,7 @@ def compute_sensor_flags(
         "ventBlocked":       vent_blocked,
         "humidityModerate":  humidity_moderate,
         "humidityHigh":      humidity_high,
+        "veryColdOutdoor":   very_cold,
     }
 
 # ──────────────────────────────────────────────────────────────
@@ -549,7 +566,7 @@ def read_mcu_state() -> dict:
     """
     Read relay output and thermostat input states from the MCU via RPC.
 
-    Calls get_outputs() and get_inputs() on the MCU, which return 9-char
+    Calls get_outputs() and get_inputs() on the MCU, which return 10-char (9 on older firmware)
     bitmask strings ('0'/'1' per channel, order defined by MCU_OUTPUT_FIELDS
     and MCU_INPUT_FIELDS).  Returns a dict with human-readable field names.
     """
@@ -588,6 +605,7 @@ def push_sensor_flags_to_mcu(flags: dict) -> None:
             bool(flags.get("ventBlocked",      False)),
             bool(flags.get("humidityModerate", False)),
             bool(flags.get("humidityHigh",     False)),
+            bool(flags.get("veryColdOutdoor",  False)),
         )
     except Exception as exc:
         log.warning("MCU Bridge set_flags failed: %s", exc)
@@ -686,6 +704,7 @@ def push_config_to_mcu(cfg: dict) -> None:
             cfg.get("mode_override", "auto") == "off",
             int(cfg.get("dehum_max_minutes",       20)),
             bool(cfg.get("downstairs_enabled",    True)),
+            bool(cfg.get("main_damper_installed", False)),
         )
     except Exception as exc:
         log.warning("MCU Bridge set_config failed: %s", exc)
@@ -713,6 +732,41 @@ def derive_mode(s: dict) -> str:
     return "off"
 
 
+def derive_heat_mode(s: dict) -> Optional[str]:
+    """
+    Which heating mode (docs/heating-modes-design.md §4) the outputs show:
+    "zone" (mode 1: main damper closed), "high" (mode 3: electric heat on),
+    "whole_house" (mode 2), or None when not heat-pump heating.
+    """
+    if not (s.get("reversing_valve") and (s.get("high_cool") or s.get("low_cool"))):
+        return None
+    if s.get("main_damper_close"):
+        return "zone"
+    if s.get("high_heat"):
+        return "high"
+    return "whole_house"
+
+
+def update_main_damper_fault(s: dict, cfg: dict, now: float) -> bool:
+    """
+    True when the main-house damper has been driven open for longer than
+    MAIN_DAMPER_OPEN_TIMEOUT_S without its aux switch confirming open.
+    Always False when the damper is not installed or the MCU did not report it.
+    """
+    global _main_damper_unconfirmed_since
+    driven_open = s.get("main_damper_close") is False
+    confirmed   = bool(s.get("input_main_damper_open"))
+    if not cfg.get("main_damper_installed", False) or not driven_open or confirmed:
+        _main_damper_unconfirmed_since = None
+        return False
+    if _main_damper_unconfirmed_since is None:
+        _main_damper_unconfirmed_since = now
+    return (now - _main_damper_unconfirmed_since) > MAIN_DAMPER_OPEN_TIMEOUT_S
+
+
+_main_damper_unconfirmed_since: Optional[float] = None
+
+
 def build_config_payload(cfg: dict) -> dict:
     """Build the home/hvac/config MQTT payload from the current config dict."""
     return {
@@ -721,6 +775,8 @@ def build_config_payload(cfg: dict) -> dict:
         "vent_minutes_per_hour":    cfg.get("vent_minutes_per_hour", 10),
         "mode_override":            cfg.get("mode_override", "auto"),
         "heat_pump_min_temp_f":     cfg.get("heat_pump_min_temp_f", 40),
+        "high_heat_outdoor_temp_f": cfg.get("high_heat_outdoor_temp_f", 10),
+        "main_damper_installed":    cfg.get("main_damper_installed", False),
         "free_cool_max_temp_f":     cfg.get("free_cool_max_temp_f", 60),
         "high_humidity_pct":        cfg.get("high_humidity_pct", 80),
         "indoor_humidity_low_pct":  cfg.get("indoor_humidity_low_pct", 55),
@@ -1088,6 +1144,14 @@ def run() -> None:
         # with reversing_valve) run the same compressor; high_heat is
         # auxiliary electric resistance, not the compressor.
         payload["mode"]         = derive_mode(payload)
+        payload["heat_mode"]    = derive_heat_mode(payload)
+        payload["main_damper_installed"] = bool(cfg_snap.get("main_damper_installed", False))
+        payload["main_damper_fault"] = update_main_damper_fault(
+            payload, cfg_snap, time.monotonic())
+        if payload["main_damper_fault"]:
+            log.error("Main-house damper driven open for > %.0f s without open "
+                      "confirmation — whole-house calls held on Y1 airflow",
+                      MAIN_DAMPER_OPEN_TIMEOUT_S)
         payload["compressor_on"] = bool(payload.get("low_cool")) or bool(payload.get("high_cool"))
         payload["timestamp"]    = int(time.time())
 

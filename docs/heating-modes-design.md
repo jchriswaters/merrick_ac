@@ -1,10 +1,12 @@
 # Heating Modes Design
 
-Status: proposed, 2026-11-28 (equipment details updated the same day). Nothing in
-this document is implemented yet. The
-current firmware behavior is described in `docs/control-logic.md`; this document
-describes what it should change to. Section 10 lists the decisions that are still
-open.
+Status: 2026-11-28. **Implemented in code, not yet installed or enabled.** The
+firmware, Linux bridge, HMI and simulator implement the three modes and the
+main-house damper with open-position feedback (§5.4), behind the **Main damper
+installed** setting (`main_damper_installed`, default off). With it off, the
+controller behaves exactly as described in `docs/control-logic.md`. Turn it on only
+after the hardware in §8.1 and the ECMConfig changes in §8.2 are done and the
+commissioning tests in §9 pass. Section 10 lists the decisions that are still open.
 
 The goal is three heating modes instead of the one heat path the firmware has today:
 
@@ -243,7 +245,8 @@ pressure, the Unico's **Y1 and Y2 inputs become two airflow presets**:
 | Theater thermostat W | D6 | Theater thermostat | Selects mode 1 (see §10) |
 | Main thermostat Y1, Y2 | D2, D3 | Main thermostat | Cooling only; heat wins if both called |
 | Outdoor temperature | — (RS485 sensor, read by Linux) | Outdoor temp/RH transmitter | Linux computes the mode-3 flag and pushes it as a SensorFlag |
-| `veryColdOutdoor` (new SensorFlag) | — (Bridge RPC from Linux) | `bridge_daemon.py` | True when outdoor < 10 °F (configurable). Replaces the 40 °F `auxHeatNeeded` threshold for heating. |
+| `veryColdOutdoor` (new SensorFlag) | — (Bridge RPC from Linux) | `bridge_daemon.py` | True when outdoor < `high_heat_outdoor_temp_f` (default 10 °F, range −10 to 40 °F). False when the outdoor reading is missing. Replaces the 40 °F `auxHeatNeeded` threshold for heating. |
+| `main_damper_open` (new) | **D1** | Main-house damper auxiliary switch, through a 24 VAC input relay (§5.4) | HIGH = damper confirmed fully open. Y2 (whole-house airflow) is allowed only while this is on (rule S9). Ignored when the damper is not installed. |
 
 Controller inputs per mode:
 
@@ -252,6 +255,7 @@ Controller inputs per mode:
 | Main thermostat W (D4) | **Off** | **On** | **On** |
 | Downstairs W (D8) or theater W (D6) | **On** (either) | Any | Any |
 | `veryColdOutdoor` flag | Any (ignored) | **False** | **True** |
+| `main_damper_open` (D1) | Any (damper is driven closed) | Must be **on** before Y2 starts | Must be **on** before Y2 and W2 start |
 
 ### 5.2 Controller outputs (what the controller drives)
 
@@ -264,14 +268,15 @@ Controller inputs per mode:
 | `theater_damper` | D15 (A1) | Theater zone damper | Existing |
 | `downstairs_damper` | D16 (A2) | Downstairs zone damper | Existing |
 | `fan` | D19 (A5) | Unico G | Existing |
-| `main_damper_close` | D0 (proposed) | **New** damper on the main-house trunk | New relay and damper |
-| `heat_stage2` | D1 (proposed, optional) | Unico S2 thermostat input (electric heat stage 2, ~5 kW once the heater's S2–S3 jumper is removed) | New relay, only if stage 1 is not enough (see §10). Not planned for the first version. |
+| `main_damper_close` | **D0** | Main-house trunk damper (Belimo LMB24-3-T) through one SPDT relay (§5.4) | Implemented. Relay energized = drive closed; relay off = drive open (fail-open). |
+| `heat_stage2` | D20/SDA (proposed, optional) | Unico S2 thermostat input (electric heat stage 2, ~5 kW once the heater's S2–S3 jumper is removed) | Not implemented. New relay, only if stage 1 is not enough (see §10). |
 
 No controller output drives Unico S3 (rule S8).
 
-Spare MCU pins per `docs/system-design.md`: D0, D1 (Serial1 unused), D20/SDA, SCL.
-D11–D19 are all in use; A0–A5 are D14–D19 and are **not** spare, despite the
-"A0–A5 all spare" line in that document's spare-pin table.
+D0 and D1 are the STM32's Serial1 pins. The sketch never starts Serial1, and the
+Bridge to Linux uses a different UART (lpuart1), so both are free for GPIO. Spare
+MCU pins after this change: D20/SDA and SCL. D11–D19 are all in use; A0–A5 are
+D14–D19 and are **not** spare.
 
 Controller outputs per mode (heating):
 
@@ -287,6 +292,16 @@ Controller outputs per mode (heating):
 | D16 `downstairs_damper` | On (open) | On (open) | On (open) |
 | D15 `theater_damper` | **On (open, forced as bypass)** | On (open) | On (open) |
 
+### 5.2a When the main thermostat and a zone call together
+
+| Calls | Result |
+|-------|--------|
+| Main W (with or without a zone W) | Mode 2 or 3. All dampers open. |
+| Downstairs W and/or theater W only | Mode 1. A zone counts only while its **enabled** setting is on. |
+| Main Y1/Y2 and a zone W | Cooling wins (the main thermostat's call), main damper open; the zone calling heat gets its damper closed as today. |
+| Indoor humidity above the emergency threshold and a zone W | High cool (dehumidify) wins, main damper open. |
+| Mode override **off** | No heating or cooling; main damper open. |
+
 ### 5.3 What the equipment then does
 
 | Result | Mode 1 | Mode 2 | Mode 3 |
@@ -300,6 +315,56 @@ Controller outputs per mode (heating):
 Mode 3 energizes Y2 and W2 together. Both default to 100% airflow, so it does not
 matter which one the SCB gives priority to. No mode depends on the undocumented
 precedence between inputs with different airflow rates.
+
+### 5.4 Main-house damper: wiring and open-position feedback
+
+**Actuator:** Belimo LMB24-3-T. 24 VAC/DC, on/off or floating control, about 95 s
+end to end, no spring return. It stops by itself at the end stops (no limit switches
+needed). The 0/1 switch on the actuator sets which control terminal drives which
+direction.
+
+**Drive: one controller output (D0), one SPDT relay.** The actuator needs 24 V on
+one control terminal to move one way and on the other to move the other way. One
+SPDT relay does both, and a single relay can never power both terminals at once:
+
+| Relay contact | Connects to | Effect |
+|---------------|-------------|--------|
+| COM | 24 VAC hot (R) | |
+| NC (relay off) | The actuator terminal that drives **open** | Damper opens, and stays open on controller fault, reset or power loss (rule S6) |
+| NO (relay on) | The actuator terminal that drives **closed** | Damper closes |
+| — | Actuator terminal 1 (common) to 24 VAC common (C) | |
+
+Set the actuator's 0/1 switch, or swap the two control wires, so that the NC side
+opens the damper. Check on installation (§9, test 7).
+
+**Feedback: one controller input (D1).** An add-on auxiliary switch module on the
+actuator (for example Belimo S2A, two SPDT switches with adjustable switching
+points) reports the damper position:
+
+| Item | Setting |
+|------|---------|
+| Switch used | One SPDT switch whose contact **closes when the damper is fully open** |
+| Switching point | Near the open end of travel (for example 85–90° of 95°) so it means "fully open" rather than "starting to open" |
+| Wiring | 24 VAC hot → aux switch → coil of a spare 24 VAC input relay → 24 VAC common. That relay's contact feeds 3.3 V to D1, the same isolation used by the thermostat inputs. |
+| Reading | D1 HIGH = confirmed open. LOW = closed, moving, or wiring fault. |
+
+The second switch in the module is not used. It could later report "fully closed"
+if that ever matters.
+
+**What the controller does with it** (implemented in `hvac_controller.ino`):
+
+- Y2 (whole-house airflow, ~1250 CFM) runs only while D1 confirms open (rule S9).
+  Until then the controller drives the damper open and runs Y1 (zone airflow),
+  which is safe in any damper position. Electric heat needs Y2 (rule S1), so it
+  also waits.
+- Leaving mode 1 for mode 2 or 3 therefore runs on Y1 for up to ~95 s while the
+  damper opens, then steps up to Y2. This is the sequencing required by rule S7.
+- If the damper has been driven open for more than 180 s without D1 confirming,
+  the Linux side sets `main_damper_fault`. The HMI shows a warning banner, and
+  `bridge_daemon` logs an error each cycle. Whole-house calls keep running on Y1
+  until the switch confirms, so the house still gets heat or cooling at reduced
+  airflow.
+- The HMI's forced-input buttons work on **Main Damper Open** too, for testing.
 
 ---
 
@@ -323,6 +388,7 @@ Rules the firmware must enforce regardless of the above:
 | S5 | Existing mode-reversal interlock (180 s) and mode-reversal-while-running guard stay. | Compressor protection (`docs/control-logic.md`, safety interlocks 2–3). |
 | S6 | The main-house damper must **fail open**: relay energized = closed. | A controller fault or power loss must not leave the house trunk closed. |
 | S7 | Switching between mode 1 and mode 2/3 while running changes Y1↔Y2 directly, with the dampers changing in the same loop: open the main damper *before or with* the Y1→Y2 change, close it only *after* the Y2→Y1 change. | Avoids a moment of full airflow into 8 outlets. |
+| S9 | `high_cool` (Y2) is on **only** while `main_damper_open` (D1) confirms the main damper is fully open. Otherwise the controller drives the damper open and runs `low_cool` (Y1) instead. | Full airflow must never go into 8 outlets. A damper that sticks closed, or whose switch fails, falls back to zone airflow rather than to full airflow. |
 | S8 | Electric heat stage 3 is **never** on while the heat pump runs (Y1 or Y2 on). Enforced in hardware by the SCB's S3 lockout relay; the controller has no output wired to S3. Electric heat alongside the heat pump is limited to S1 + S2 (~10 kW). | Limits supply-air temperature and electrical load when heat pump and electric heat run together. Needs the wiring change in §1.0.1; as found, the heater's S2–S3 jumper bypasses the lockout. |
 
 ---
@@ -345,12 +411,14 @@ pressure in cooling), so the controller's Y1/Y2 staging no longer adds anything.
 
 ### 8.1 Hardware
 
-- Motorized damper on the main-house supply trunk, wired fail-open (powered = closed).
-- Relay for `main_damper_close` on D0.
+- Belimo LMB24-3-T on the main-house supply trunk damper, driven by one SPDT relay
+  on **D0**, wired fail-open (§5.4).
+- Auxiliary switch module on the actuator, wired through a spare 24 VAC input relay
+  to **D1** (closed = fully open, §5.4).
 - **Stage 3 lockout (rule S8):** remove the S2–S3 jumper in the heater and wire the
   SCB's S3 output to the heater's S3 terminal (§1.0.1). Required before any firmware
   drives S2, and recommended now, because the jumper already bypasses the lockout.
-- Optional: relay for `heat_stage2` on D1 to Unico S2.
+- Optional: relay for `heat_stage2` on D20/SDA to Unico S2.
 - Optional: 2–3 always-open dump outlets near downstairs (§3).
 
 ### 8.2 Unico SCB (ECMConfig)
@@ -361,31 +429,43 @@ pressure in cooling), so the controller's Y1/Y2 staging no longer adds anything.
 - Consider enabling the SCB's near-constant duct pressure setting as well.
 - Record the final settings here; flipping the CFM switch and cycling power erases them.
 
-### 8.3 Firmware (`mcu/hvac_controller/hvac_controller.ino`)
+### 8.3 Firmware (`mcu/hvac_controller/hvac_controller.ino`) — done
 
-- Replace the heat branch (rules 2–4): mode selection per §6 instead of
-  `tempRisingFast` low/high staging and the 40 °F `auxHeatNeeded` rule.
-- Add `mainDamperClose` (and optionally `heatStage2`) to `Outputs`, pin setup,
-  `applyOutputs()`, the `get_outputs` RPC bitmask and the HMI.
-- Add `veryColdOutdoor` to `SensorFlags` and the `set_flags` RPC (argument order
-  must match `push_sensor_flags_to_mcu()` in `bridge_daemon.py`).
-- Theater damper: forced open in mode 1 regardless of the theater thermostat and
-  `theaterEnabled`.
+All of the following apply only while `cfg.mainDamperInstalled` is true; with it
+false the firmware runs the legacy rules unchanged.
+
+- Heat branch: mode selection per §6 instead of `tempRisingFast` low/high staging
+  and the 40 °F `auxHeatNeeded` rule.
+- `mainDamperClose` output on D0 and `mainDamperOpen` input on D1, appended to the
+  `get_outputs` / `get_inputs` bitmasks (index 9) and to the input-override mask.
+- `veryColdOutdoor` appended to `SensorFlags` and `set_flags` (8 arguments).
+  `mainDamperInstalled` appended to `set_config` (6 arguments).
+- Both zone dampers open in every heating mode (theater as a bypass in mode 1).
 - Cooling: Y1 or Y2 from the main thermostat → `high_cool` (§7).
-- Enforce rules S1–S7.
+- Rules S1–S9 (S3 holds by construction; S5 is the existing interlock).
+- LED matrix relay page: the dot at row 3, column 11 shows the main damper relay.
 
-### 8.4 Linux side (`linux/bridge_daemon.py`)
+**Deploy the firmware and `bridge_daemon.py` together.** The `set_flags` and
+`set_config` calls gained an argument, so an old bridge and new firmware (or the
+reverse) reject each other's calls until both are updated. The bitmask readers
+accept either 9 or 10 characters.
 
-- New config key for the high-heat threshold (default 10 °F), with
-  `compute_sensor_flags()` computing `veryColdOutdoor`.
-- Push the new flag; show the new outputs and the active heating mode in the MQTT
-  status and the desktop HMI.
-- Update `sim/hvac_sim.py` scenarios for the three modes and rules S1–S7.
+### 8.4 Linux side — done
 
-### 8.5 Documentation
+- `linux/bridge_daemon.py`: config keys `main_damper_installed` (default false) and
+  `high_heat_outdoor_temp_f` (default 10 °F, −10 to 40); `compute_sensor_flags()`
+  computes `veryColdOutdoor`; status adds `main_damper_close`,
+  `input_main_damper_open`, `heat_mode`, `main_damper_installed` and
+  `main_damper_fault` (§5.4).
+- `desktop-hmi`: new output and input tiles, the two settings, the heating mode on
+  the Heat Pump card, and the damper fault banner.
+- `sim/hvac_sim.py`: re-ported from the current firmware, with scenarios for the
+  three modes and rules S1, S2, S4, S7 and S9.
 
-- Update `docs/control-logic.md` (rules 2–5, relay table), `docs/system-design.md`
-  (pin table, spare pins, outdoor unit) and `docs/mqtt-payload-spec.md`.
+### 8.5 Documentation — done
+
+`docs/control-logic.md`, `docs/system-design.md`, `docs/mqtt-payload-spec.md` and
+`docs/user-guide.md` describe the damper, the feedback input and the setting.
 
 ---
 
@@ -412,6 +492,16 @@ Run these on the real system before relying on mode 1:
 6. **Damper sequencing.** Switch mode 1 → mode 2 → mode 1 and confirm the main damper
    opens before full airflow and closes after it drops (rule S7).
 7. **Fail-open.** Remove controller power and confirm the main damper opens.
+8. **Open feedback.** With the damper installed setting still off (D0 stays off,
+   damper open), drive the damper closed by hand: move the relay's 24 V from the
+   NC (open) wire to the NO (close) wire, or use the actuator's manual override. Watch
+   **Main Damper Open** on the HMI: it must go off within a few seconds of the
+   damper leaving the open end, and come back on only when the damper is fully
+   open again (~95 s). Adjust the aux switch's switching point if not.
+9. **Fault handling.** With the setting on, disconnect the aux switch wire and call
+   main W: confirm the system runs Y1 (not Y2), no electric heat, and the HMI shows
+   the main-damper warning after about 3 minutes. Reconnect and confirm it steps up
+   to Y2.
 
 ---
 
@@ -441,6 +531,9 @@ Resolved:
 - **Electric heater.** 15 kW, 3 stages.
 - **Stage 3 with the heat pump.** Locked out (rule S8), by the SCB's relay after the
   wiring change in §1.0.1.
+- **Main-house damper.** Belimo LMB24-3-T driven by one SPDT relay on D0
+  (fail-open), with an auxiliary switch on D1 confirming fully open (§5.4).
+  Whole-house airflow waits for that confirmation (rule S9).
 
 ---
 

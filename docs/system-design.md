@@ -56,6 +56,7 @@ pulled up to 3.3V; when the thermostat closes, the pin reads LOW (active-low log
 | D9      | high_humidity     | External humidity controller  | Active HIGH = humidity high  |
 | D10     | vent_open_in      | Humidity controller timer out | Timer-driven or always use   |
 |         |                   |                               | Arduino-internal vent timer  |
+| D1      | main_damper_open  | Main-house damper aux switch (Belimo add-on, closes when fully open) | Used only when `main_damper_installed` is on. Same 24 VAC input relay circuit as the thermostats: 24 VAC → aux switch → relay coil. See `docs/heating-modes-design.md` §5.4. |
 
 **Input signal conditioning circuit (per channel):**
 ```
@@ -67,7 +68,8 @@ Relay contact terminal 1 ──► Arduino 3.3V pin
 Relay contact terminal 2 ──► MCU input pin (reads HIGH = 3.3V when relay closed)
 MCU pin configured as INPUT_PULLDOWN
 ```
-Use **9× DIN-rail relay modules with 24VAC coils** — one per input channel.
+Use **10× DIN-rail relay modules with 24VAC coils** — one per input channel
+(9 thermostat/humidity inputs plus the main-house damper open switch).
 The relay coils are driven directly by the 24VAC thermostat signals. No AC-DC
 conversion module is required. The contact side uses Arduino 3.3V (not 5V) —
 the STM32U585 input pins are 3.3V maximum.
@@ -102,6 +104,12 @@ The relay contacts switch 24 VAC control circuits for the HVAC equipment.
 | D17     | **A3**    | vent_open_out         | Fresh-air vent actuator       |                                |
 | D18     | **A4**    | dehumidifier_on       | Dehumidifier relay            |                                |
 | D19     | **A5**    | fan_on                | Unico air handler G wire      | Fan-only mode (no cooling/heat)|
+| D0      | D0        | main_damper_close     | Main-house trunk damper (Belimo LMB24-3-T) | One SPDT relay channel: COM = 24 VAC hot, NC → actuator "open" terminal, NO → "close" terminal. Energized = close; off = open (fail-open). Never energized unless `main_damper_installed` is on. |
+
+D0 needs one more relay channel than the 8+1 board already in use (any 5 V
+opto-isolated single-channel module with SPDT contacts). D0/D1 are the STM32's
+Serial1 pins; the sketch never starts Serial1 and the Bridge uses lpuart1, so they
+are free for GPIO.
 
 **Relay board wiring note:** Use a board with a VCC/VDD jumper that separates relay
 coil power from the logic input. Connect logic input VCC to the Arduino **3.3V pin**;
@@ -492,7 +500,7 @@ home/hvac/cmd     ◄── HMI publishes  ◄── user adjusts setpoint via r
 | Page | Content |
 |------|---------|
 | Status | Mode, indoor temp/humidity, outdoor temp/humidity, compressor on/off |
-| Outputs | Live state of all 9 relay outputs |
+| Outputs | Live state of all 10 relay outputs |
 | Setpoints | Edit: heat pump min temp, aux heat threshold, free-cool temp, humidity vent limit, dehumidifier timeout, vent minutes/hour |
 | Zone config | Theater enable/disable, mode override (force off) |
 
@@ -507,13 +515,14 @@ which validates, persists, updates the MCU flags, and republishes `home/hvac/con
 
 | Pin     | Direction | Function                    | Bus / Protocol |
 |---------|-----------|-----------------------------|----------------|
-| D2–D10  | Input     | Thermostat + humidity signals | Digital (via opto) |
+| D2–D10  | Input     | Thermostat + humidity signals | Digital (via input relay) |
+| D1      | Input     | Main-house damper open switch | Digital (via input relay) |
 | D11–D19 | Output    | Relay control               | Digital        |
-| D0/D1   | I/O       | (spare — Serial1 not used)  | —              |
-| D20/SDA | I/O       | (spare)                     | —              |
+| D0      | Output    | Main-house damper close relay | Digital      |
+| D20/SDA | I/O       | (spare; proposed for optional electric heat stage 2) | — |
 | Serial2 | UART      | (spare — not accessible on Uno Q shield headers) | — |
 | SCL     | I/O       | (spare — available)         | —              |
-| A0–A5   | Analog    | All spare                   | ADC            |
+| A0–A5   | —         | **Not spare**: these are D14–D19 (outputs above) | — |
 
 ---
 
@@ -524,7 +533,8 @@ which validates, persists, updates the MCU flags, and republishes `home/hvac/con
   prevents relay chatter on boot
 - All sensors and power monitors are read by `bridge_daemon.py` on the Linux side
   via the USB-RS485 adapter — the MCU sketch contains **no sensor code at all**
-- D0/D1 (Serial1) are unused and available as spare pins
+- D0/D1 (Serial1) are used as GPIO for the main-house damper (D0 output, D1 input);
+  Serial1 must not be started
 - Thermostat inputs use **active-HIGH logic** (relay contact closes → pin reads HIGH).
   Configure all input pins as `INPUT_PULLDOWN` so they read LOW when the relay is open
 - `analogReadResolution(12)` should be called in setup() to enable 12-bit ADC on STM32

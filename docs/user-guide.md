@@ -45,7 +45,7 @@ The app only works on the home network. It cannot be reached from outside the ho
 | Card | What it shows |
 |------|---------------|
 | **Current Mode** | What the system is doing right now (see the table below). |
-| **Heat Pump** | **RUNNING** or **STOPPED**, with the stage underneath: stage idle, low cool, high cool, low heat (heat pump) or high heat (heat pump). |
+| **Heat Pump** | **RUNNING** or **STOPPED**, with the stage underneath: stage idle, low cool, high cool, low heat (heat pump) or high heat (heat pump). With **Main damper installed** on, heating shows the heating mode instead: zone heat (downstairs + theater), whole-house heat, or high heat (heat pump + electric). "Waiting for main damper" means whole-house heat is running at reduced airflow until the main damper reports fully open. |
 | **Indoor** | Indoor temperature (°F) and humidity (%RH). |
 | **Outdoor** | Outdoor temperature (°F) and humidity (%RH). |
 | **House Main** | Current (A) for the whole house, from the current monitor on the main panel, and an estimated power (kW) calculated as current × 230 V. |
@@ -74,6 +74,7 @@ One tile per signal the controller reads. A lit tile means that signal is on.
 | Downstairs Y / Downstairs W | Downstairs thermostat calling for cooling / heat |
 | Humidistat | The humidity controller says the house is too humid |
 | Vent Timer | The humidity controller's timer is asking for fresh air |
+| Main Damper Open | The main-house damper's switch says the damper is fully open. Only used when **Main damper installed** is on. It goes off for about a minute and a half each time the damper closes or reopens. |
 
 ### 2.4 HVAC Outputs panel
 
@@ -88,6 +89,7 @@ One tile per thing the controller switches. A lit tile means it is on.
 | Fresh-Air Vent | On = outside-air vent is open |
 | Dehumidifier | Standalone dehumidifier |
 | Fan | Air handler fan |
+| Main Damper Closed | On = the main-house damper is being driven closed (zone heat only). Off = driven open. Loss of power always opens it. |
 
 ## 3. Changing settings
 
@@ -101,7 +103,9 @@ stored on the controller and take effect right away.
 
 | Setting | Default | What it does |
 |---------|---------|--------------|
-| Heat pump min outdoor temp | 40 °F | Below this outdoor temperature, the electric backup heater runs along with the heat pump during a heat call. |
+| Main damper installed | Off | **On** switches to the three heating modes: a downstairs or theater heat call (with the main thermostat not calling) heats just those rooms with the main-house damper closed; a main thermostat heat call heats the whole house; cooling always uses full airflow. **Leave off** until the main-house damper, its open switch and the air handler's airflow change are installed and tested (`docs/heating-modes-design.md` §8–9). |
+| High-heat outdoor temp | 10 °F | Only with **Main damper installed** on: below this outdoor temperature, whole-house heat adds the electric heater. Zone heat never uses it. |
+| Heat pump min outdoor temp | 40 °F | Only with **Main damper installed** off: below this outdoor temperature, the electric backup heater runs along with the heat pump during a heat call. |
 | Free-cooling max outdoor temp | 60 °F | Below this outdoor temperature, the fresh-air vent opens to cool the house with outside air. |
 | Outdoor humidity vent limit | 80 % | At or above this outdoor humidity, the fresh-air vent stays closed no matter what. |
 | Indoor humidity (low / soft) | 55 % | Below this indoor humidity, the dehumidifier alone handles a humidistat call. |
@@ -161,6 +165,7 @@ overriding the real thermostat.
 | Simulation banner showing | Someone left an input forced. Tap **Return all inputs to AUTO**. |
 | System will not heat or cool | Check **Mode override** is **auto**, then check the thermostat's tile lights up under Thermostat Inputs. |
 | Monitor next to the controller is blank | Tap it (screensaver). If it stays blank, see `docs/deployment.md` §6.5. |
+| Yellow "Main-house damper has not confirmed open" banner | The main-house damper was told to open over 3 minutes ago but its switch has not reported open. Heating and cooling keep running at reduced airflow. Check the damper actuator, its 24 V supply and the switch wiring. |
 
 ---
 
@@ -177,7 +182,7 @@ overriding the real thermostat.
 | `docs/deployment.md` | Flashing the control chip, installing services, the kiosk display, troubleshooting. |
 | `docs/mqtt-payload-spec.md` | The data the controller publishes. |
 | `docs/PROJECT-STATUS.md` | What is done, what is in progress, and quick-reference addresses. |
-| `docs/heating-modes-design.md` | Proposed three heating modes (not implemented yet). |
+| `docs/heating-modes-design.md` | Three heating modes and the main-house damper (in the code, off until **Main damper installed** is turned on). |
 | `docs/network-and-remote-access.md` | Proposed dedicated Wi-Fi and remote access (not implemented yet). |
 | `mcu/hvac_controller/` | Firmware for the control chip (the real-time control logic). |
 | `linux/` | Programs on the controller's Linux side: sensor polling, MQTT, kiosk display. |
@@ -202,7 +207,7 @@ over and restart the service that uses them:
 |---------------|---------|--------------|
 | `desktop-hmi/server.py`, `desktop-hmi/static/*` | `~/hvac-controller/desktop-hmi/` | `sudo systemctl restart hvac-hmi` |
 | `linux/bridge_daemon.py` | `~/hvac-controller/linux/` | `sudo systemctl restart hvac-bridge` |
-| `mcu/hvac_controller/hvac_controller.ino` | Compile and flash; see `docs/deployment.md` §2 (use `tools/flash_sketch.py`) | — |
+| `mcu/hvac_controller/hvac_controller.ino` | Compile and flash; see `docs/deployment.md` §2 (use `tools/flash_sketch.py`) | — (if the firmware's RPC arguments changed, update `linux/bridge_daemon.py` at the same time) |
 | `*.service` files | `/etc/systemd/system/` | `sudo systemctl daemon-reload`, then restart the service |
 
 Example, from PowerShell on your computer:

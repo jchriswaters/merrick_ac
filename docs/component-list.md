@@ -4,6 +4,8 @@ All quantities are for a single-controller installation covering:
 - 1× Unico mini-duct AC system (heat pump)
 - 3× thermostats (main, downstairs, theater)
 - 2× powered zone dampers (theater, downstairs)
+- 1× main-house trunk damper (Belimo LMB24-3-T) with an add-on auxiliary switch for
+  open-position feedback (see `docs/heating-modes-design.md` §5.4)
 - 1× dehumidifier
 - 1× fresh-air vent actuator
 - 2× current/power monitoring circuits
@@ -99,19 +101,19 @@ not 5V. The STM32U585 input pins are 3.3V maximum — feeding 5V will damage the
 
 | Qty | Component | Notes |
 |-----|-----------|-------|
-| 9 | **DIN-rail relay module, 24VAC coil, SPDT** | One per thermostat/humidity input (D2–D10). Coil driven directly by 24VAC thermostat signal (between call wire and C/common). Contact side: one terminal to Arduino 3.3V pin, other terminal to MCU input pin. ~$4–10 each. Search: *"DIN rail relay module 24VAC coil"*. Finder 34.51, Phoenix Contact PLC-RSC- 24AC/21, or equivalent. |
+| 10 | **DIN-rail relay module, 24VAC coil, SPDT** | One per thermostat/humidity input (D2–D10), plus one for the main-house damper open switch (D1). Coil driven directly by 24VAC thermostat signal (between call wire and C/common). Contact side: one terminal to Arduino 3.3V pin, other terminal to MCU input pin. ~$4–10 each. Search: *"DIN rail relay module 24VAC coil"*. Finder 34.51, Phoenix Contact PLC-RSC- 24AC/21, or equivalent. |
 
 ---
 
 ## Output Relay Board
 
-Drives all 9 HVAC control outputs. MCU pins drive the relay coils via optocouplers;
+Drives all 10 HVAC control outputs. MCU pins drive the relay coils via optocouplers;
 relay contacts switch 24VAC to the HVAC equipment.
 
 | Qty | Component | Notes |
 |-----|-----------|-------|
 | 1 | **8-channel 5V relay module, optocoupler-isolated** | Must have a **VCC/VDD jumper** separating relay coil power from logic input power. Wire: logic input VCC → Arduino **3.3V pin**; relay coil VCC → Arduino **5V pin**. Relay contacts rated for at least 10A/250VAC. ~$5–8. The Arduino 5V pin (supplied from the onboard regulator when powered via VIN) provides 5V coil power without a separate supply. Handles outputs on D11–D18. |
-| 1 | **Single-channel 5V relay module, optocoupler-isolated** | Same wiring as above (logic 3.3V, coil 5V). For the fan relay on D19 (Unico G wire). An individual module keeps the channel count clean without needing a 9th channel on a larger board. ~$2–4. Alternatively use a second 8-channel board and leave 7 channels unpopulated. |
+| 2 | **Single-channel 5V relay module, optocoupler-isolated** | Same wiring as above (logic 3.3V, coil 5V). One for the fan relay on D19 (Unico G wire), one for the main-house damper on D0 (must have SPDT contacts: COM, NO and NC). An individual module keeps the channel count clean without needing a 9th channel on a larger board. ~$2–4. Alternatively use a second 8-channel board and leave 7 channels unpopulated. |
 
 ---
 

@@ -220,7 +220,7 @@ cost real debugging time to discover.  Detail in `docs/deployment.md`.
    sshd has `AllowStreamLocalForwarding=no` so direct-streamlocal fails).
 
 6. **Bitmask field order matters** — `get_outputs` / `get_inputs` /
-   `get_input_override` return a 9-char string; index order must match the
+   `get_input_override` return a 10-char string (9 before 2026-11-28); index order must match the
    MCU sketch and is duplicated in `linux/bridge_daemon.py` and
    `desktop-hmi/server.py`.  If you add/reorder I/O, update all three.
 
@@ -292,6 +292,14 @@ sim/         offline simulator + sensor bench tools
 ---
 
 ## Open questions / future work
+
+- **Main-house damper + heating modes 1–3** — code DONE 2026-11-28 (firmware,
+  bridge, HMI, simulator), **not yet deployed or installed**. Off by default via
+  the `main_damper_installed` setting. Before turning it on: install the Belimo
+  LMB24-3-T with its SPDT relay on D0 and aux switch on D1, set Unico Y1 to zone
+  airflow in ECMConfig, then run the commissioning tests in
+  `docs/heating-modes-design.md` §9. Deploy the firmware and `bridge_daemon.py`
+  together (`set_flags` now takes 8 args, `set_config` 6).
 
 - Wire + verify the two SDM120 power meters; re-add AC power card to HMI once data is live.
 - Add `NOPASSWD` sudoers entry for `arduino` user to allow remote service

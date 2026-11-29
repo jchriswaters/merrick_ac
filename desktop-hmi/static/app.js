@@ -263,6 +263,11 @@
     }
   }
 
+  function updateDamperBanner(snap) {
+    const banner = $("damper-banner");
+    if (banner) banner.hidden = !snap.main_damper_fault;
+  }
+
   function setConnection(state, snap) {
     led.classList.remove("on", "bad", "warn");
     if (state === "connected") {
@@ -313,6 +318,17 @@
     let stageLabel = "stage idle";
     if (outs.high_cool) stageLabel = outs.reversing_valve ? "high heat (heat pump)" : "high cool";
     else if (outs.low_cool) stageLabel = outs.reversing_valve ? "low heat (heat pump)" : "low cool";
+    // Heating modes (main damper installed): name the mode instead.
+    const heatModeLabels = {
+      zone: "zone heat (downstairs + theater)",
+      whole_house: "whole-house heat",
+      high: "high heat (heat pump + electric)",
+    };
+    if (snap.heat_mode && heatModeLabels[snap.heat_mode] &&
+        snap.config && snap.config.main_damper_installed) {
+      stageLabel = heatModeLabels[snap.heat_mode];
+      if (snap.heat_mode === "whole_house" && !outs.high_cool) stageLabel += " (waiting for main damper)";
+    }
     if (snap.compressor_on === true) { compEl.textContent = "RUNNING"; compEl.className = "hero-value is-on"; }
     else if (snap.compressor_on === false) { compEl.textContent = "STOPPED"; compEl.className = "hero-value is-off"; }
     else { compEl.textContent = "—"; compEl.className = "hero-value"; }
@@ -348,6 +364,7 @@
     updateInputs(snap.inputs, snap.input_override);
     updateOutputs(snap.outputs);
     updateSimBanner(snap);
+    updateDamperBanner(snap);
     updateSettings(snap);
 
     const ts = snap.ts ? new Date(snap.ts * 1000) : new Date();

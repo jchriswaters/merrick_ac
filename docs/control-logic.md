@@ -3,12 +3,21 @@
 
 ## Overview
 
-The Unico mini-duct system is a heat pump (Mitsubishi variable speed compressor)
-with auxiliary electric resistance heat. Control is split:
+The Unico mini-duct system is a heat pump (Bosch BOVA-60HDN1-M20G inverter outdoor
+unit) with auxiliary electric resistance heat. Control is split:
 - **Main thermostat** drives the Unico compressor and air handler.
 - **Theater and downstairs thermostats** only open/close their zone dampers.
 - All temperature/humidity threshold decisions are made on the Linux side and
   delivered to the MCU as pre-computed boolean SensorFlags (see system-design.md §5d).
+
+**Two rule sets, chosen by the `main_damper_installed` setting (default off):**
+
+- **Off** — rules 1–15 below, as the system runs today. The main-house damper
+  output (D0) is never energized and its feedback input (D1) is ignored.
+- **On** — rule 16 replaces the heating rules (2–4) and the cooling stage
+  selection (5–6), adds zone heat, and adds the main-house damper safety rules.
+  Everything else (humidity, vent, interlocks) is unchanged. Full design:
+  `docs/heating-modes-design.md`.
 
 ---
 
@@ -25,6 +34,11 @@ with auxiliary electric resistance heat. Control is split:
 | vent_out      | D17 | Fresh-air vent actuator open                       |
 | dehumidifier  | D18 | Dehumidifier on                                    |
 | fan           | D19 | Unico G wire — fan-only (no compressor)            |
+| main_damper_close | D0 | Main-house trunk damper: HIGH = drive closed, LOW = drive open (fail-open). Rule 16 only. |
+
+| Input            | Pin | Notes |
+|------------------|-----|-------|
+| main_damper_open | D1  | Main-house damper aux switch: HIGH = confirmed fully open. Rule 16 only. |
 
 ---
 
@@ -181,6 +195,34 @@ space). Maximize fresh air intake subject to constraints:
 - The `vent_open_in` hardware input from an external humidity controller timer
   (D10) can also open the vent as an OR with the internal timer
 
+### 16. Main-house damper installed: heating modes 1–3
+Applies only while `main_damper_installed` is on. Requires the Unico Y1 airflow to
+be set to zone airflow (450–500 CFM) in ECMConfig.
+
+| Situation | Outputs |
+|-----------|---------|
+| **Mode 1, zone heat:** downstairs W and/or theater W (zone enabled), main W off, no main cool call | `low_cool` (Y1) + `reversing_valve`, `main_damper_close` on, downstairs and theater dampers open. Never `high_heat`. |
+| **Mode 2, whole-house heat:** main W, outdoor not very cold | `high_cool` (Y2) + `reversing_valve`, all dampers open |
+| **Mode 3, high heat:** main W and `veryColdOutdoor` (outdoor < `high_heat_outdoor_temp_f`, default 10 °F) | Mode 2 plus `high_heat` (electric stage 1) |
+| **Cooling:** main Y1 or Y2 | `high_cool` (Y2). Y1 alone no longer means low stage, because Unico Y1 is now the zone-airflow preset. Zone dampers follow rule 10. |
+
+`tempRisingFast`, `auxHeatNeeded` and `heat_pump_min_temp_f` are not used in this
+rule set.
+
+Damper safety (applied after the compressor interlocks every cycle):
+
+- **S9 — confirmed open before full airflow.** `high_cool` (Y2) runs only while
+  `main_damper_open` is on. Until then `main_damper_close` is off (driving the
+  damper open) and the compressor runs `low_cool` (Y1) instead. Leaving mode 1
+  therefore runs Y1 for up to ~95 s while the damper opens.
+- **S1 — electric heat needs Y2.** `high_heat` is forced off unless `high_cool` is on.
+- **S2 — closed only at zone airflow.** `main_damper_close` is forced off unless
+  `low_cool` is on and `high_cool` is off. Idle, fan-only, dehumidifier-only,
+  mode override, and compressor lockout all leave the damper open.
+- **Fault.** If the damper has been driven open for more than 180 s without
+  `main_damper_open`, the Linux side publishes `main_damper_fault` and the HMI
+  shows a warning. The controller keeps running whole-house calls on Y1.
+
 ---
 
 ## Safety interlocks (enforced in firmware regardless of logic above)
@@ -203,4 +245,5 @@ space). Maximize fresh air intake subject to constraints:
 4. `reversing_valve` is de-energized whenever the system is in cooling mode or
    fully off (B-type wiring confirmed for this installation).
 5. All output pins are driven LOW in `setup()` before any logic runs to prevent
-   relay chatter on power-up.
+   relay chatter on power-up. For the main-house damper this means "drive open".
+6. With `main_damper_installed` on: rules S9, S1 and S2 in rule 16.
