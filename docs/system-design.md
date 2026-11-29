@@ -74,11 +74,13 @@ Relay contact terminal 1 ──► Arduino 3.3V pin
 Relay contact terminal 2 ──► MCU input pin (reads HIGH = 3.3V when relay closed)
 MCU pin configured as INPUT_PULLDOWN
 ```
-Use **10× DIN-rail relay modules with 24VAC coils** — one per input channel
-(9 thermostat/humidity inputs plus the main-house damper open switch).
-The relay coils are driven directly by the 24VAC thermostat signals. No AC-DC
-conversion module is required. The contact side uses Arduino 3.3V (not 5V) —
-the STM32U585 input pins are 3.3V maximum.
+Installed: **10× slim relay modules built on the Hongfa HF41F** (5 mm relay, DC
+coil, 24 V version) — one per input channel (9 thermostat/humidity inputs plus the
+main-house damper open switch). The coils are driven by the 24 VAC thermostat
+signals. **The HF41F itself has DC coils only** (datasheet: 5–60 VDC), so each
+module must have its own rectifier for 24 VAC — check the module's marking or
+circuit. The contact side (terminals 11/14) uses Arduino 3.3V (not 5V) — the
+STM32U585 input pins are 3.3V logic.
 
 **Input logic is active-HIGH:** pin reads HIGH (3.3V) when the thermostat is calling,
 LOW when not calling. This is the opposite of the original optocoupler design.
@@ -87,8 +89,30 @@ LOW when not calling. This is the opposite of the original optocoupler design.
 
 ## 3. Digital Outputs — Pin Assignment
 
-All outputs drive one channel of an **8-channel 5V optocoupler relay board**.
-The relay contacts switch 24 VAC control circuits for the HVAC equipment.
+Each output drives one channel of an **8-channel optocoupler isolation module**
+(3.3 V input, NPN open-collector output; two modules installed, 16 channels), which
+drives one **HF41F slim relay module with a 5 VDC coil**. The HF41F needs at least
+3.75 V to pick up, so it cannot be driven from a 3.3 V pin directly. The relay
+contacts (11 COM / 14 NO) switch 24 VAC control circuits for the HVAC equipment.
+
+```
+MCU pin ──► opto INn          opto OUTn ──► relay coil A2 (−)
+            opto IN GND ◄── Uno Q GND        relay coil A1 (+) ◄── +5V
+                                     opto OUT GND ◄── GND
+pin HIGH → opto LED on → opto transistor pulls A2 to GND → relay on (active HIGH)
+```
+
+| Opto module / channel | MCU pin | Relay | Signal |
+|-----------------------|---------|-------|--------|
+| #1 ch 1–3 | D11, D12, D13 | HF41F 5 V | high_cool, low_cool, high_heat |
+| #1 ch 4–8 | D14–D18 (A0–A4) | HF41F 5 V | reversing_valve, theater_damper, downstairs_damper, vent_open, dehumidifier_on |
+| #2 ch 1 | D19 (A5) | HF41F 5 V | fan_on |
+| #2 ch 2 (planned) | D0 | spare HF41F 5 V, must be 1 Form C | main_damper_close |
+| #2 ch 3–8 | — | — | spare |
+
+The channel order above is the logical order; label the real terminals when you
+next open the enclosure. HF41F 5 VDC coil: 147 Ω, about 34 mA (170 mW), pick-up
+3.75 V max, drop-out 0.25 V min, 7.5 V max. Nine relays draw about 0.31 A from +5V.
 
 > **Pin numbering ⚠️:** the sketch uses Arduino digital pin *numbers* 11–19.
 > On the Uno Q (confirmed from the board's device-tree `digital-pin-gpios`
@@ -112,15 +136,16 @@ The relay contacts switch 24 VAC control circuits for the HVAC equipment.
 | D19     | **A5**    | fan_on                | Unico air handler G wire      | Fan-only mode (no cooling/heat)|
 | D0      | D0        | main_damper_close     | Main-house trunk damper (Belimo LMB24-3-T) | One SPDT relay channel: COM = 24 VAC hot, NC → actuator "open" terminal, NO → "close" terminal. Energized = close; off = open (fail-open). Never energized unless `main_damper_installed` is on. |
 
-D0 needs one more relay channel than the 8+1 board already in use (any 5 V
-opto-isolated single-channel module with SPDT contacts). D0/D1 are the STM32's
+D0 uses the spare (10th) output relay on optocoupler #2 channel 2; it must be the
+1 Form C (SPDT, "Z") version of the HF41F. D0/D1 are the STM32's
 Serial1 pins; the sketch never starts Serial1 and the Bridge uses lpuart1, so they
 are free for GPIO.
 
-**Relay board wiring note:** Use a board with a VCC/VDD jumper that separates relay
-coil power from the logic input. Connect logic input VCC to the Arduino **3.3V pin**;
-relay coil VCC to the Arduino **5V pin** (available from the onboard regulator when
-powered via VIN). No external 5V supply is required.
+**Relay power note:** relay coil A1 (+) is fed from +5V (assumed to be the Uno Q 5V
+pin — check), and the optocoupler outputs sink each coil's A2 (−) to ground. The
+optocoupler input side shares the Uno Q GND, so the MCU pins only ever see 3.3 V
+logic. Each relay module should have a flyback diode across its coil (most slim
+relay modules do; check).
 
 **CRITICAL SAFETY INTERLOCKS (enforced in firmware):**
 - `high_cool`, `low_cool`, and `high_heat` are **mutually exclusive** with heat outputs.
@@ -160,9 +185,9 @@ AC mains ──► 12V DIN-rail PSU (2A)
                 └──► RS485 SHT30 sensor power (V+ red, V- green)
                        via 4-conductor shielded cable to each sensor
 
-Uno Q 5V pin  ──► Output relay board coil VCC   (5V relay coils)
-Uno Q 3.3V pin ──► Output relay board logic VCC  (3.3V MCU logic)
-               ──► Input relay contacts (one terminal per relay → MCU input pin)
+Uno Q 5V pin  ──► Output relay coils A1 (+), 9 × HF41F 5 V (~0.31 A total)
+                  (coil A2 (−) is switched to GND by the optocoupler outputs)
+Uno Q 3.3V pin ──► Input relay contacts (terminal 11; terminal 14 → MCU input pin)
 
 HVAC 24VAC thermostat signals ──► Input relay coils (directly — no conversion needed)
 SDM120 energy meters ──► powered from AC mains circuits they monitor (no 12V needed)
@@ -173,8 +198,8 @@ SDM120 energy meters ──► powered from AC mains circuits they monitor (no 1
 - Do **not** connect both VIN and USB-C simultaneously as primary power sources.
   USB-C can remain connected for serial monitoring during commissioning.
 - The 5V pin is shared between the Linux processor and the output relay coils. If
-  instability occurs when multiple relays are active, add a dedicated external 5V
-  supply for the relay board coil VCC.
+  instability occurs when multiple relays are active, feed the relay +5V bus from a
+  dedicated 5V supply (GND common with the Uno Q).
 - Input relay contacts are galvanically isolated from 24VAC — 3.3V on the contact
   side is the only voltage that reaches the MCU input pins.
 - **Why the powered USB hub is required:** when the Uno Q runs on VIN (not USB-C

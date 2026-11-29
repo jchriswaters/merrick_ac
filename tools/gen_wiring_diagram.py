@@ -176,7 +176,7 @@ for p, net, what in (("D13", "D13", "high_heat → Unico W/W2"),
                      ("D11", "D11", "high_cool → Unico Y2")):
     line(x0, RY[p], x0 + 28, RY[p], C["out"])
     a, b = flag(x0 + 30, RY[p], net, C["out"])
-    text(b + 8, RY[p] + 4.5, f"{what} (relay board, left)", size=11.5, fill=C["out"])
+    text(b + 8, RY[p] + 4.5, f"{what} (opto #1, left)", size=11.5, fill=C["out"])
 
 # ── Right side: input relays ───────────────────────────────────────
 IRX, IRW = 1290, 180     # relay box
@@ -209,8 +209,8 @@ for p, sig, term in inputs:
     line(RAIL, yy - 5, IRX, yy - 5, C["v33"], w=1.6, dash="6 4" if planned else None)
     dot(RAIL, yy - 5, C["v33"], 3)
     rect(IRX, yy - 12, IRW, 24, rx=3, dash="5 4" if planned else None, stroke=C["planned"] if planned else None)
-    text(IRX + 6, yy - 1.5, "COM", size=9.5, fill=C["dim"], mono=True)
-    text(IRX + 6, yy + 9, "NO", size=9.5, fill=C["dim"], mono=True)
+    text(IRX + 6, yy - 1.5, "11", size=9.5, fill=C["dim"], mono=True)
+    text(IRX + 6, yy + 9, "14", size=9.5, fill=C["dim"], mono=True)
     text(IRX + IRW / 2, yy + 4, sig, size=11, anchor="middle", fill=C["v33"], mono=True, weight="bold")
     text(IRX + IRW - 6, yy - 1.5, "A1", size=9.5, anchor="end", fill=C["dim"], mono=True)
     text(IRX + IRW - 6, yy + 9, "A2", size=9.5, anchor="end", fill=C["dim"], mono=True)
@@ -239,131 +239,150 @@ text(SRCX, RY["D1"] + 34,
      "Each source switches 24 VAC R onto its call wire → coil A1.", size=11.5, fill=C["dim"])
 text(SRCX, RY["D1"] + 50, "Coil A2 → C. Thermostat R/C source: verify", size=11.5, fill=C["dim"])
 text(SRCX, RY["D1"] + 66, "(assumed the Unico SCB 24 VAC).", size=11.5, fill=C["dim"])
-text(IRX, RY["D1"] + 58, "10 input relays: DIN-rail, 24 VAC coil, SPDT.", size=11.5, fill=C["v33"], weight="bold")
-text(IRX, RY["D1"] + 74, "Inputs active HIGH (INPUT_PULLDOWN);", size=11.5, fill=C["v33"])
-text(IRX, RY["D1"] + 90, "contacts carry +3V3 only.", size=11.5, fill=C["v33"])
+text(1236, RY["D1"] + 58, "10 HF41F slim relay modules, 24 V coil.", size=11.5, fill=C["v33"], weight="bold")
+text(1236, RY["D1"] + 74, "Active HIGH (INPUT_PULLDOWN), +3V3 only.", size=11.5, fill=C["v33"])
+text(1236, RY["D1"] + 90, "HF41F coils are DC: module must rectify 24 VAC.", size=11.5, fill="#c62828", weight="bold")
 
 # ── Main-house damper relay (D0) + Belimo actuator (planned) ───────
 DRY = 960
-poly([(x0, RY["D0"]), (x0 + 50, RY["D0"]), (x0 + 50, DRY + 8), (IRX, DRY + 8)], C["out"], dash="6 4")
-text(x0 + 58, DRY - 60, "main_damper_close", size=10.5, fill=C["out"], mono=True)
-rect(IRX, DRY - 40, IRW, 110, rx=4, dash="5 4", stroke=C["planned"])
-text(IRX + IRW / 2, DRY - 22, "single relay module, SPDT", size=11.5, anchor="middle", weight="bold")
-text(IRX + IRW / 2, DRY - 7, "(planned)", size=11, anchor="middle", fill=C["dim"], italic=True)
-text(IRX + 6, DRY + 12, "IN", size=10, fill=C["dim"], mono=True)
-for i, (t, net, col) in enumerate((("VCC", "+3V3", C["v33"]), ("JD-VCC", "+5V", C["v5"]), ("GND", "GND", C["gnd"]))):
-    yy = DRY + 30 + i * 14
+poly([(x0, RY["D0"]), (x0 + 50, RY["D0"]), (x0 + 50, DRY - 50)], C["out"], dash="6 4")
+flag(x0 + 32, DRY - 40, "D0", C["out"])
+text(x0 + 72, DRY - 36, "→ opto #2 IN2 (left)", size=10.5, fill=C["out"])
+rect(IRX, DRY - 20, IRW, 92, rx=4, dash="5 4", stroke=C["planned"])
+text(IRX + IRW / 2, DRY - 3, "spare HF41F (5 V, 1 Form C)", size=11.5, anchor="middle", weight="bold")
+for i, (t, net, col) in enumerate((("A1+", "+5V", C["v5"]), ("A2−", "DMP-A2", C["out"]))):
+    yy = DRY + 30 + i * 22
     text(IRX + 6, yy + 4, t, size=9.5, fill=C["dim"], mono=True)
-    line(IRX, yy, IRX - 20, yy, col, w=1.6)
+    line(IRX, yy, IRX - 20, yy, col, w=1.6, dash="6 4")
     flag(IRX - 22, yy, net, col, anchor="end")
-for i, t in enumerate(("COM", "NC", "NO")):
-    text(IRX + IRW - 6, DRY - 26 + 34 + i * 22 + 4, t, size=10, anchor="end", fill=C["dim"], mono=True)
+for i, t in enumerate(("11 COM", "12 NC", "14 NO")):
+    text(IRX + IRW - 6, DRY + 8 + i * 22 + 4, t, size=10, anchor="end", fill=C["dim"], mono=True)
 AX = 1590
-rect(AX, DRY - 50, 300, 130, rx=5, dash="5 4", stroke=C["planned"])
+rect(AX, DRY - 50, 300, 138, rx=5, dash="5 4", stroke=C["planned"])
 text(AX + 150, DRY - 30, "Belimo LMB24-3-T actuator", size=13, anchor="middle", weight="bold")
 text(AX + 150, DRY - 14, "main-house trunk damper (planned)", size=11.5, anchor="middle", fill=C["dim"])
-ycom, ync, yno = DRY + 8, DRY + 30, DRY + 52
+ycom, ync, yno = DRY + 12, DRY + 34, DRY + 56
 poly([(IRX + IRW, ycom), (1530, ycom)], C["vac"], dash="6 4")
 flag(1532, ycom, "24VAC R", C["vac"])
 line(IRX + IRW, ync, AX, ync, C["vac"], dash="6 4")
 line(IRX + IRW, yno, AX, yno, C["vac"], dash="6 4")
 text(AX + 8, ync + 4, "drive OPEN terminal (relay off)", size=11.5, fill=C["vac"])
 text(AX + 8, yno + 4, "drive CLOSE terminal (relay on)", size=11.5, fill=C["vac"])
-text(AX + 8, DRY + 72, "wire 1 (common) → 24 VAC C · fail-open", size=11.5, fill=C["vac"])
-text(AX, DRY + 98, "Set the 0/1 switch so the NC side opens. ~95 s travel.", size=11.5, fill=C["dim"])
-text(AX, DRY + 114, "S2A switch (above) feeds input D1.", size=11.5, fill=C["dim"])
+text(AX + 8, DRY + 78, "wire 1 (common) → 24 VAC C · fail-open", size=11.5, fill=C["vac"])
+text(AX, DRY + 106, "Set the 0/1 switch so NC opens (~95 s). S2A switch feeds D1.", size=11.5, fill=C["dim"])
 
-# ── Left side: output relay board ──────────────────────────────────
-ORX, ORW = 470, 160
-RBUS = 440
-FX = 40                                    # field boxes
+# ── Left side: optocoupler modules + HF41F slim output relays ──────
+FX, FW = 20, 200            # field boxes
+RBUS = 240                  # 24 VAC R bus
+SRX, SRW = 255, 140         # slim relay column
+V5BUS = 420                 # +5 V bus -> relay coil A1
+OPX, OPW = 455, 165         # optocoupler modules
 out_rows = [("D11", "high_cool", "Y2", "net"), ("D12", "low_cool", "Y1", "net"), ("D13", "high_heat", "W/W2", "net"),
             ("A0 D14", "reversing_valve", "O/B", "pin"), ("A1 D15", "theater_damper", "theater", "pin"),
             ("A2 D16", "downstairs_damper", "downstairs", "pin"), ("A3 D17", "vent_open", "vent", "pin"),
-            ("A4 D18", "dehumidifier_on", "dehum", "pin")]
+            ("A4 D18", "dehumidifier_on", "dehum", "pin"), ("A5 D19", "fan_on", "G", "pin")]
 OY = {"D11": 412, "D12": 440, "D13": 468}
-for k in ("A0 D14", "A1 D15", "A2 D16", "A3 D17", "A4 D18"):
+for k in ("A0 D14", "A1 D15", "A2 D16", "A3 D17", "A4 D18", "A5 D19"):
     OY[k] = LY[k]
-rect(ORX, 392, ORW, 388, rx=6)
-text(ORX + ORW / 2, 386, "8-ch 5 V relay board (opto)", size=13, anchor="middle", weight="bold")
-for p, sig, tgt, kind in out_rows:
-    yy = OY[p]
-    text(ORX + ORW - 6, yy + 4, "IN", size=9.5, anchor="end", fill=C["dim"], mono=True)
-    text(ORX + 8, yy - 2, "COM", size=9.5, fill=C["dim"], mono=True)
-    text(ORX + 8, yy + 9, "NO", size=9.5, fill=C["dim"], mono=True)
-    text(ORX + ORW / 2 + 8, yy + 4, sig, size=10.5, anchor="middle", fill=C["out"], mono=True)
+D0Y = LY["A5 D19"] + 28     # opto #2 channel 2 (planned damper)
+
+rect(OPX, 396, OPW, 380, rx=6, stroke=C["out"])
+text(OPX + OPW / 2, 372, "Optocoupler #1", size=13, anchor="middle", weight="bold")
+text(OPX + OPW / 2, 387, "8-ch, 3.3 V in → NPN sink out", size=10.5, anchor="middle", fill=C["dim"])
+rect(OPX, 778, OPW, 54, rx=6, stroke=C["out"])
+text(OPX + OPW / 2, 848, "Optocoupler #2 (ch 3–8 spare)", size=11, anchor="middle", weight="bold")
+text(SRX + SRW / 2, 372, "HF41F slim relays", size=13, anchor="middle", weight="bold")
+text(SRX + SRW / 2, 387, "5 VDC coil · 6 A contacts", size=10.5, anchor="middle", fill=C["dim"])
+
+for i, (p_, sig, tgt, kind) in enumerate(out_rows):
+    yy = OY[p_]
+    ch = f"{i+1}" if i < 8 else "1"
+    text(OPX + OPW - 6, yy + 4, f"IN{ch}", size=9.5, anchor="end", fill=C["dim"], mono=True)
+    text(OPX + 6, yy + 9, f"OUT{ch}", size=9.5, fill=C["dim"], mono=True)
+    text(OPX + OPW / 2 + 4, yy - 1, sig, size=10, anchor="middle", fill=C["out"], mono=True)
     if kind == "net":
-        line(ORX + ORW, yy, ORX + ORW + 18, yy, C["out"])
-        flag(ORX + ORW + 20, yy, p, C["out"])
+        line(OPX + OPW, yy, OPX + OPW + 18, yy, C["out"])
+        flag(OPX + OPW + 20, yy, p_, C["out"])
     else:
-        line(LX - 8, yy, ORX + ORW, yy, C["out"])
-    # R bus → COM, NO → field
-    line(RBUS, yy - 5, ORX, yy - 5, C["vac"], w=1.6)
+        line(LX - 8, yy, OPX + OPW, yy, C["out"])
+    line(OPX, yy + 5, SRX + SRW, yy + 5, C["out"], w=1.8)
+    line(V5BUS, yy - 5, SRX + SRW, yy - 5, C["v5"], w=1.6)
+    dot(V5BUS, yy - 5, C["v5"], 3)
+    rect(SRX, yy - 12, SRW, 24, rx=3)
+    text(SRX + SRW - 5, yy - 1.5, "A1+", size=9, anchor="end", fill=C["dim"], mono=True)
+    text(SRX + SRW - 5, yy + 9, "A2−", size=9, anchor="end", fill=C["dim"], mono=True)
+    text(SRX + 5, yy - 1.5, "11", size=9, fill=C["dim"], mono=True)
+    text(SRX + 5, yy + 9, "14", size=9, fill=C["dim"], mono=True)
+    text(SRX + SRW / 2 - 2, yy + 4, "HF41F", size=10, anchor="middle")
+    line(RBUS, yy - 5, SRX, yy - 5, C["vac"], w=1.6)
     dot(RBUS, yy - 5, C["vac"], 3)
-    line(ORX, yy + 5, 262, yy + 5, C["vac"])
-# relay board power, straight from the left header
-for t, src, col, yy in (("VCC", "+3V3", C["v33"], LY["+3V3"]), ("JD-VCC", "+5V", C["v5"], LY["+5V"]),
-                        ("GND", "GND", C["gnd"], LY["GND"])):
-    line(LX - 8, yy, ORX + ORW, yy, col)
-    text(ORX + ORW - 6, yy + 4, t, size=10, anchor="end", fill=C["dim"], mono=True)
-    text(ORX + 10, yy + 4, f"← {src}", size=10.5, fill=col, mono=True, weight="bold")
-dot(LX - 40, LY["+3V3"], C["v33"])
-line(LX - 40, LY["+3V3"], LX - 40, LY["+3V3"] - 20, C["v33"])
-flag(LX - 74, LY["+3V3"] - 30, "+3V3", C["v33"])
-# VIN and second GND
-line(LX - 8, LY["VIN"], LX - 60, LY["VIN"], C["v12"])
-flag(LX - 62, LY["VIN"], "+12V", C["v12"], anchor="end")
-line(LX - 8, LY["GND2"], LX - 60, LY["GND2"], C["gnd"])
-flag(LX - 62, LY["GND2"], "GND", C["gnd"], anchor="end")
+    line(SRX, yy + 5, FX + FW, yy + 5, C["vac"])
 
-# R bus
-line(RBUS, 395, RBUS, 852, C["vac"], w=2.6)
-flag(RBUS - 30, 384, "24VAC R", C["vac"], anchor="end")
+# opto #2 channel 2 -> spare relay (main-house damper, planned)
+text(OPX + OPW - 6, D0Y + 4, "IN2", size=9.5, anchor="end", fill=C["dim"], mono=True)
+text(OPX + 6, D0Y + 9, "OUT2", size=9.5, fill=C["dim"], mono=True)
+text(OPX + OPW / 2 + 4, D0Y - 1, "main_damper_close", size=10, anchor="middle", fill=C["out"], mono=True)
+line(OPX + OPW, D0Y, OPX + OPW + 18, D0Y, C["out"], dash="6 4")
+flag(OPX + OPW + 20, D0Y, "D0", C["out"])
+line(OPX, D0Y + 5, OPX - 14, D0Y + 5, C["out"], w=1.8, dash="6 4")
+flag(OPX - 16, D0Y + 5, "DMP-A2", C["out"], anchor="end")
 
-# fan single relay (A5 / D19)
-FY = 852
-poly([(LX - 8, LY["A5 D19"]), (ORX + ORW + 30, LY["A5 D19"]), (ORX + ORW + 30, FY), (ORX + ORW, FY)], C["out"])
-rect(ORX, FY - 22, ORW, 44, rx=4)
-text(ORX + ORW / 2 + 8, FY - 6, "single relay module", size=10.5, anchor="middle")
-text(ORX + ORW / 2 + 8, FY + 9, "fan_on", size=10.5, anchor="middle", fill=C["out"], mono=True)
-text(ORX + ORW - 6, FY + 4, "IN", size=9.5, anchor="end", fill=C["dim"], mono=True)
-text(ORX + ORW, FY + 36, "power: same as relay board", size=10.5, anchor="end", fill=C["dim"])
-line(RBUS, FY - 5, ORX, FY - 5, C["vac"], w=1.6)
-dot(RBUS, FY - 5, C["vac"], 3)
-line(ORX, FY + 5, 262, FY + 5, C["vac"])
-text(ORX - 30, FY + 60, "Outputs: active HIGH (pin HIGH = relay on).", size=11.5, fill=C["out"], weight="bold")
-text(ORX - 30, FY + 76, "Relay modules must trigger on HIGH — verify.", size=11.5, fill=C["out"])
+# opto grounds (gap between the D13 and A0 rows)
+line(LX - 8, LY["GND"], OPX + OPW, LY["GND"], C["gnd"])
+text(OPX + OPW - 6, LY["GND"] + 4, "IN GND", size=9.5, anchor="end", fill=C["dim"], mono=True)
+text(OPX + 6, LY["GND"] + 4, "OUT GND", size=9.5, fill=C["dim"], mono=True)
+line(OPX, LY["GND"], OPX - 18, LY["GND"], C["gnd"])
+flag(OPX - 20, LY["GND"], "GND", C["gnd"], anchor="end")
+text(OPX + OPW / 2, LY["+5V"] + 4, "both modules:", size=10, anchor="middle", fill=C["dim"])
+text(OPX + OPW / 2, LY["+5V"] + 18, "same wiring, common GND", size=10, anchor="middle", fill=C["dim"])
+text(OPX + OPW / 2, LY["GND2"] + 6, "terminal names: verify", size=10, anchor="middle", fill=C["dim"], italic=True)
+
+# header power pins as net labels
+for nm, col, net in (("+5V", C["v5"], "+5V"), ("+3V3", C["v33"], "+3V3"), ("VIN", C["v12"], "+12V"), ("GND2", C["gnd"], "GND")):
+    line(LX - 8, LY[nm], LX - 40, LY[nm], col)
+    flag(LX - 42, LY[nm], net, col, anchor="end")
+
+# +5 V bus to relay coils, R bus to relay COM
+line(V5BUS, 400, V5BUS, OY["A5 D19"] - 5, C["v5"], w=2.6)
+flag(V5BUS - 18, 390, "+5V", C["v5"])
+line(RBUS, 384, RBUS, OY["A5 D19"] - 5, C["vac"], w=2.6)
+flag(RBUS - 32, 376, "24VAC R", C["vac"])
+
+text(FX, 884, "Output chain: pin HIGH → opto LED on → opto transistor pulls coil A2 to GND → relay on.", size=11.5, fill=C["out"], weight="bold")
+text(FX, 900, "Active HIGH, as the firmware drives it. HF41F 5 V coil ≈ 34 mA (147 Ω); 9 relays ≈ 0.31 A on +5V.", size=11.5, fill=C["out"])
+text(FX, 916, "+5V source assumed = Uno Q 5V pin (verify). Flyback diode across each coil on the module: verify.", size=11.5, fill=C["dim"])
 
 # Field: Unico SCB + loads
-rect(FX, 392, 222, 280, rx=6, stroke=C["vac"])
+rect(FX, 392, FW, 280, rx=6, stroke=C["vac"])
 text(FX + 10, 412, "Unico SCB", size=14, weight="bold")
-text(FX + 10, 428, "thermostat terminal block", size=11, fill=C["dim"])
-for p, sig, tgt, kind in out_rows[:4]:
-    yy = OY[p] + 5
-    text(FX + 212, yy + 4, tgt, size=13, anchor="end", weight="bold", fill=C["vac"], mono=True)
-text(FX + 10, 504, "R  → 24VAC R bus", size=12, fill=C["vac"], mono=True)
-text(FX + 10, 522, "C  → 24VAC C (loads, input coils)", size=11, fill=C["vac"], mono=True)
-text(FX + 10, 546, "S2 ← proposed D20 relay", size=11, fill=C["dim"], mono=True)
+text(FX + 10, 428, "thermostat terminals", size=11, fill=C["dim"])
+for p_, sig, tgt, kind in out_rows[:4]:
+    yy = OY[p_] + 5
+    text(FX + FW - 10, yy + 4, tgt, size=13, anchor="end", weight="bold", fill=C["vac"], mono=True)
+text(FX + 10, 504, "R → 24VAC R bus", size=11.5, fill=C["vac"], mono=True)
+text(FX + 10, 520, "C → 24VAC C", size=11.5, fill=C["vac"], mono=True)
+text(FX + 10, 544, "S2 ← proposed D20", size=11, fill=C["dim"], mono=True)
 text(FX + 10, 566, "SCB outputs:", size=11, fill=C["dim"], weight="bold")
-text(FX + 10, 581, "Y1, Y2, O/B → Bosch BOVA-60", size=11, fill=C["dim"])
-text(FX + 10, 596, "S1 (+fan proving) → heater stg 1", size=11, fill=C["dim"])
-text(FX + 10, 611, "S2 → heater stg 2+3 (jumper, as", size=11, fill=C["dim"])
-text(FX + 10, 626, "  found); to do: remove jumper,", size=11, fill=C["dim"])
-text(FX + 10, 641, "  wire SCB S3 out (rule S8)", size=11, fill=C["dim"])
-loads = [("A1 D15", "Theater zone damper", "on = open"),
-         ("A2 D16", "Downstairs zone damper", "on = open"),
-         ("A3 D17", "Fresh-air vent actuator", "on = open"),
-         ("A4 D18", "Dehumidifier control", "on = on")]
-for p, lab, note in loads:
-    yy = OY[p] + 5
-    rect(FX, yy - 12, 222, 24, rx=3, stroke=C["vac"])
+text(FX + 10, 581, "Y1, Y2, O/B → Bosch", size=11, fill=C["dim"])
+text(FX + 10, 596, "S1 (+fan prov.) → heat stg 1", size=11, fill=C["dim"])
+text(FX + 10, 611, "S2 → stg 2+3 via jumper (as", size=11, fill=C["dim"])
+text(FX + 10, 626, " found); to do: remove it,", size=11, fill=C["dim"])
+text(FX + 10, 641, " wire SCB S3 out (rule S8)", size=11, fill=C["dim"])
+loads = [("A1 D15", "Theater damper", "on = open"),
+         ("A2 D16", "Downstairs damper", "on = open"),
+         ("A3 D17", "Fresh-air vent", "on = open"),
+         ("A4 D18", "Dehumidifier ctrl", "on = on"),
+         ("A5 D19", "Unico SCB", "G")]
+for p_, lab, note in loads:
+    yy = OY[p_] + 5
+    rect(FX, yy - 12, FW, 24, rx=3, stroke=C["vac"])
     text(FX + 8, yy + 4, lab, size=11.5, weight="bold")
-    text(FX + 214, yy + 4, note, size=10, anchor="end", fill=C["dim"])
-text(FX, OY["A4 D18"] + 34, "Load returns → 24 VAC C. Load voltages: verify", size=11, fill=C["dim"])
-text(FX, OY["A4 D18"] + 48, "(docs say relays switch 24 VAC control circuits).", size=11, fill=C["dim"])
-rect(FX, FY - 7, 222, 24, rx=3, stroke=C["vac"])
-text(FX + 8, FY + 9, "Unico SCB", size=11.5, weight="bold")
-text(FX + 212, FY + 10, "G", size=13, anchor="end", weight="bold", fill=C["vac"], mono=True)
+    if note == "G":
+        text(FX + FW - 10, yy + 5, "G", size=13, anchor="end", weight="bold", fill=C["vac"], mono=True)
+    else:
+        text(FX + FW - 6, yy + 4, note, size=10, anchor="end", fill=C["dim"])
+text(FX, OY["A5 D19"] + 34, "Load returns → 24 VAC C.", size=11, fill=C["dim"])
+text(FX, OY["A5 D19"] + 48, "Load voltages: verify.", size=11, fill=C["dim"])
 
 # ── Bottom: power, USB, RS485 ──────────────────────────────────────
 TOP = 1110
@@ -454,9 +473,9 @@ text(DX + 480, TOP + 176, "cloud MQTT status", size=11, fill=C["dim"])
 NY = TOP + 390
 notes = [
     "Never put 5 V (or 24 VAC) on an MCU pin. Input relay contacts switch the Uno Q +3V3 only.",
-    "A0/A1 (D14/D15) are not 5 V tolerant: keep the relay board's logic VCC at +3V3.",
+    "A0/A1 (D14/D15) are not 5 V tolerant: they drive only optocoupler inputs (3.3 V side).",
     "Do not power from VIN and USB-C at the same time (USB-C carries data through the hub only).",
-    "Relay coils draw from the Uno Q +5V; if the board browns out, give JD-VCC its own 5 V supply.",
+    "Output relay coils (~0.31 A) draw from +5V; if the Uno Q browns out, feed the +5V bus from its own 5 V supply (common GND).",
     "JCTL connector pins are 1.8 V logic — not used here.",
 ]
 rect(30, NY - 4, 1000, 26 + 18 * len(notes), rx=6, stroke="#c62828")

@@ -101,19 +101,21 @@ not 5V. The STM32U585 input pins are 3.3V maximum — feeding 5V will damage the
 
 | Qty | Component | Notes |
 |-----|-----------|-------|
-| 10 | **DIN-rail relay module, 24VAC coil, SPDT** | One per thermostat/humidity input (D2–D10), plus one for the main-house damper open switch (D1). Coil driven directly by 24VAC thermostat signal (between call wire and C/common). Contact side: one terminal to Arduino 3.3V pin, other terminal to MCU input pin. ~$4–10 each. Search: *"DIN rail relay module 24VAC coil"*. Finder 34.51, Phoenix Contact PLC-RSC- 24AC/21, or equivalent. |
+| 10 | **Slim relay module, Hongfa HF41F relay, 24 V coil** (installed) | One per thermostat/humidity input (D2–D10), plus one for the main-house damper open switch (D1). Coil (A1/A2) driven by the 24VAC thermostat signal (between call wire and C/common). **The HF41F has DC coils only**, so the module must rectify 24 VAC: check the module. Contact side: terminal 11 to Arduino 3.3V pin, terminal 14 to MCU input pin. Bought as part of a lot of 20 slim relay modules (AliExpress). Relay datasheet: Hongfa HF41F. |
 
 ---
 
 ## Output Relay Board
 
-Drives all 10 HVAC control outputs. MCU pins drive the relay coils via optocouplers;
-relay contacts switch 24VAC to the HVAC equipment.
+Drives all 10 HVAC control outputs (9 wired today, plus the planned main-house
+damper). MCU pins drive optocoupler inputs at 3.3 V; the optocoupler outputs sink the
+5 V relay coils; relay contacts switch 24VAC to the HVAC equipment. Wiring and channel
+map: `docs/system-design.md` §3 and `docs/wiring-diagram.svg`.
 
 | Qty | Component | Notes |
 |-----|-----------|-------|
-| 1 | **8-channel 5V relay module, optocoupler-isolated** | Must have a **VCC/VDD jumper** separating relay coil power from logic input power. Wire: logic input VCC → Arduino **3.3V pin**; relay coil VCC → Arduino **5V pin**. Relay contacts rated for at least 10A/250VAC. ~$5–8. The Arduino 5V pin (supplied from the onboard regulator when powered via VIN) provides 5V coil power without a separate supply. Handles outputs on D11–D18. |
-| 2 | **Single-channel 5V relay module, optocoupler-isolated** | Same wiring as above (logic 3.3V, coil 5V). One for the fan relay on D19 (Unico G wire), one for the main-house damper on D0 (must have SPDT contacts: COM, NO and NC). An individual module keeps the channel count clean without needing a 9th channel on a larger board. ~$2–4. Alternatively use a second 8-channel board and leave 7 channels unpopulated. |
+| 2 | **8-channel optocoupler isolation module** (installed; Amazon B08LYQQ7X6) | 3.3 V input side (IN1–8, GND common with the Uno Q), NPN open-collector output side that pulls each relay coil's A2 (−) to GND when the input is HIGH. Module #1: D11–D18. Module #2: ch 1 = D19 (fan), ch 2 = D0 (main-house damper, planned), ch 3–8 spare. Terminal names and the 3.3 V input variant: confirm against the module. |
+| 10 | **Slim relay module, Hongfa HF41F relay, 5 VDC coil** (installed: 9 wired + 1 spare) | Coil A1 (+) → +5V, A2 (−) → optocoupler output. 5 VDC coil: 147 Ω, about 34 mA (170 mW), pick-up 3.75 V max (so it cannot run from 3.3 V directly). Contacts: 11 COM, 14 NO (12 NC on 1 Form C), 6 A 250 VAC. The spare is reserved for the main-house damper on D0 and must be the **1 Form C** (SPDT, "Z") version, because the damper uses both NC and NO. Part of the same lot of 20 as the input relays. |
 
 ---
 
@@ -126,7 +128,7 @@ existing HVAC thermostat wiring — no AC-DC conversion module required.
 
 | Qty | Component | Notes |
 |-----|-----------|-------|
-| 1 | **12VDC DIN-rail PSU, 2A** | Powers: Uno Q VIN pin and RS485 temp/humidity sensors. The Arduino's onboard regulator derives 5V (for output relay coils) and 3.3V (for logic and input relay contacts) from this 12V input. Search: *"Mean Well HDR-30-12"* or *"Mean Well DR-30-12"* (~$15–20). **Note:** Monitor for instability if many output relays are active simultaneously — the 5V rail is shared with the Linux processor. If brownouts occur, add a separate 5V supply for the relay board coil VCC. |
+| 1 | **12VDC DIN-rail PSU, 2A** | Powers: Uno Q VIN pin and RS485 temp/humidity sensors. The Arduino's onboard regulator derives 5V (for output relay coils) and 3.3V (for logic and input relay contacts) from this 12V input. Search: *"Mean Well HDR-30-12"* or *"Mean Well DR-30-12"* (~$15–20). **Note:** Monitor for instability if many output relays are active simultaneously — the 5V rail is shared with the Linux processor. If brownouts occur, feed the output relay +5V bus from a separate 5V supply (common GND). |
 
 ---
 
@@ -176,7 +178,7 @@ humidity limits, vent schedule, zone enable/disable).
 
 | Qty | Component | Notes |
 |-----|-----------|-------|
-| 1 | **DIN rail enclosure / panel enclosure** | At minimum **300×250×100mm** to fit: Uno Q + shield, 8-channel output relay board, 9× DIN-rail input relay modules, 2× SDM120 meters, 12V PSU, Waveshare RS485 adapter, and terminal blocks. Keep mains-voltage wiring (relay contacts, SDM120 L/N terminals) physically separated from low-voltage logic wiring. |
+| 1 | **DIN rail enclosure / panel enclosure** | At minimum **300×250×100mm** to fit: Uno Q + shield, 20 HF41F slim relay modules (10 input, 10 output), 2× 8-channel optocoupler modules, 2× SDM120 meters, 12V PSU, Waveshare RS485 adapter, and terminal blocks. Keep mains-voltage wiring (relay contacts, SDM120 L/N terminals) physically separated from low-voltage logic wiring. |
 | 1 roll | **Shielded cable, 4-conductor, 22 AWG** | RS485 sensor bus wiring. Carries both RS485 signal (A/B on a twisted pair) and 12V sensor power (VCC/GND on the remaining two conductors) in a single run. Daisy-chain from USB-RS485 adapter → indoor sensor → outdoor sensor. Shield drain wire connected to GND at the adapter end only. Search: *"4 conductor shielded cable 22 AWG"* or *"Belden 9504"*. |
 | 1 roll | **Multi-conductor control wire, 22 AWG** | Thermostat signal runs (R, C, Y, W per thermostat) to input relay coils in enclosure. 4-conductor minimum per thermostat run. |
 | 1 roll | **2-conductor stranded wire, 18 AWG** | 24VAC and DC power distribution inside enclosure |
@@ -213,4 +215,4 @@ humidity limits, vent schedule, zone enable/disable).
 - **RS485 SHT30 transmitters:** Amazon, AliExpress (search "RS485 Modbus SHT30 temperature humidity transmitter"), DFRobot (product-2279)
 - **Waveshare USB to RS485 adapter:** Amazon (search "Waveshare USB RS485 isolated FT232RL"), Waveshare official store
 - **DIN-rail relay modules (24VAC coil):** Digi-Key, Mouser, AutomationDirect (search "Finder 34.51 24VAC" or "Phoenix Contact PLC-RSC-24AC")
-- **Output relay board, power modules:** Amazon, AliExpress, Digi-Key
+- **Slim relay modules, optocoupler modules, power modules:** Amazon, AliExpress, Digi-Key
