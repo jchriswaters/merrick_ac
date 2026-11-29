@@ -27,6 +27,9 @@
   let wsOpen = false;
   let wsReconnectDelay = 1000;
   let callWaitingSince = null;       // client time a call was first seen without the compressor
+  let uiVersion = null;              // server's page-file version when this page loaded
+  let reloadTimer = null;
+  const RELOAD_SETTLE_MS = 5000;     // wait for a multi-file copy to finish
 
   // ────────────────────────────────────────────────
   // Layout definitions
@@ -751,8 +754,26 @@
     if (snap && snap.ts) $("last-update").textContent = new Date(snap.ts * 1000).toLocaleTimeString();
   }
 
+  // Reload when new page files are deployed, so the kiosk never keeps
+  // running an old version.  Waits until the files stop changing, and
+  // until nobody is editing a setting.
+  function checkUiVersion(snap) {
+    if (!snap.ui_version) return;
+    if (uiVersion === null) { uiVersion = snap.ui_version; return; }
+    if (snap.ui_version === uiVersion) return;
+    clearTimeout(reloadTimer);
+    reloadTimer = setTimeout(function tryReload() {
+      const editing = !$("numpad-overlay").hidden ||
+        Object.values(settingRows).some((r) => r.pending !== undefined || r.saving !== undefined);
+      if (editing) { reloadTimer = setTimeout(tryReload, RELOAD_SETTLE_MS); return; }
+      location.reload();
+    }, RELOAD_SETTLE_MS);
+    uiVersion = snap.ui_version;
+  }
+
   function applySnapshot(snap) {
     lastSnap = snap;
+    checkUiVersion(snap);
     if (!metadata) return;
     updateConnection(snap);
     updateSystemPanel(snap);

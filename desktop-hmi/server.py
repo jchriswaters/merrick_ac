@@ -579,6 +579,23 @@ class LocalControllerSession:
 # Status aggregation
 # ──────────────────────────────────────────────────────────────────────
 
+UI_FILES = ("index.html", "app.js", "style.css")
+
+
+def ui_version() -> str:
+    """Changes whenever a page file is replaced, so open browsers (the kiosk
+    especially) can reload themselves after a deploy.  Three stat() calls
+    per poll; no server restart needed after copying new static files."""
+    parts = []
+    for name in UI_FILES:
+        try:
+            st = (STATIC_DIR / name).stat()
+            parts.append(f"{st.st_mtime_ns}:{st.st_size}")
+        except OSError:
+            parts.append("-")
+    return "|".join(parts)
+
+
 def parse_bitmask(s: str, fields: list[tuple[str, str, str]]) -> dict[str, bool]:
     """Convert a '01010...' bitmask string from the MCU to a {name: bool} dict.
 
@@ -641,6 +658,7 @@ async def collect_status(session: ControllerSession) -> dict:
         "sensors": None,
         "mode": None,
         "compressor_on": None,
+        "ui_version": ui_version(),
     }
 
     # Outputs + inputs + override state via batched RPC (one SSH round

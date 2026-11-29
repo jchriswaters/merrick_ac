@@ -33,6 +33,14 @@ hash selects the view, so `http://<host>:8000/#settings` opens Settings directly
 | **Settings** (`#settings`) | Grouped settings; each change is held until **Save** and confirmed when the controller's retained config echoes it back (15 s, else "Not applied"). |
 | **History** (`#history`) | Temperature, humidity and current charts. |
 
+**Auto-reload after a deploy.** Every snapshot carries `ui_version` (the
+modification time and size of `index.html`, `app.js` and `style.css`).  An open
+page reloads itself 5 s after that value stops changing, so copying new page
+files to the controller updates the kiosk (and any other open browser) with no
+service restart and no Chromium restart.  The reload waits while a setting is
+being edited.  Changes to `server.py` still need `hvac-hmi` restarted, which
+also makes the kiosk script restart Chromium.
+
 The kiosk drops back to Status after 3 minutes without a touch (unless a setting
 is unsaved), and the screensaver starts after 10.  On monitors 1440 px wide and up
 the whole layout is zoomed so it fills the screen.

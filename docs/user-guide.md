@@ -262,7 +262,8 @@ over and restart the service that uses them:
 
 | Changed files | Copy to | Then restart |
 |---------------|---------|--------------|
-| `desktop-hmi/server.py`, `desktop-hmi/static/*` | `~/hvac-controller/desktop-hmi/` | `sudo systemctl restart hvac-hmi` |
+| `desktop-hmi/server.py` | `~/hvac-controller/desktop-hmi/` | `sudo systemctl restart hvac-hmi` |
+| `desktop-hmi/static/*` | `~/hvac-controller/desktop-hmi/static/` | Nothing: open pages, including the kiosk, reload themselves within about 10 seconds |
 | `linux/bridge_daemon.py` | `~/hvac-controller/linux/` | `sudo systemctl restart hvac-bridge` |
 | `mcu/hvac_controller/hvac_controller.ino` | Compile and flash; see `docs/deployment.md` §2 (use `tools/flash_sketch.py`) | — (if the firmware's RPC arguments changed, update `linux/bridge_daemon.py` at the same time) |
 | `*.service` files | `/etc/systemd/system/` | `sudo systemctl daemon-reload`, then restart the service |
