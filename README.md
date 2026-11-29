@@ -23,7 +23,8 @@ hvac-controller/
 ├── README.md                        ← this file
 ├── docs/
 │   ├── user-guide.md                ← using the dashboard + working with this repo
-│   ├── system-design.md             ← architecture, pin map, sensor bus, wiring diagram
+│   ├── system-design.md             ← architecture, pin map, sensor bus, wiring
+│   ├── wiring-diagram.svg           ← full controller wiring diagram (from tools/gen_wiring_diagram.py)
 │   ├── component-list.md            ← full bill of materials with notes
 │   ├── control-logic.md             ← HVAC control rules (zone arbitration, interlocks)
 │   ├── mqtt-payload-spec.md         ← MQTT topic, field names, types, units

@@ -1,0 +1,536 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 2000 1660" width="2000" height="1660">
+<rect width="2000" height="1660" fill="#fafafa"/>
+<text x="30" y="48" font-family="'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="28" text-anchor="start" font-weight="bold" fill="#1a1a1a">Merrick AC controller — wiring diagram</text>
+<text x="30" y="76" font-family="'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="14" text-anchor="start" font-weight="normal" fill="#5f6368">Arduino UNO Q (ABX00162). Header order and MCU ports from the official full pinout, page 1. Pin functions from hvac_controller.ino (firmware 2026-11-28).</text>
+<text x="30" y="98" font-family="'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="14" text-anchor="start" font-weight="normal" fill="#5f6368">Dashed outlines = planned hardware (main-house damper, not yet installed). Items marked ‘verify’ are not documented in the repo.</text>
+<rect x="1440" y="30" width="540" height="150" rx="8" fill="#ffffff" stroke="#5f6368" stroke-width="1.5"/>
+<text x="1454" y="54" font-family="'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="15" text-anchor="start" font-weight="bold" fill="#1a1a1a">Legend</text>
+<line x1="1454" y1="80" x2="1488" y2="80" stroke="#1f6fd1" stroke-width="3" stroke-linecap="round"/>
+<text x="1496" y="84.5" font-family="'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="12.5" text-anchor="start" font-weight="normal" fill="#1a1a1a">+3.3 V / MCU input signal</text>
+<line x1="1719" y1="80" x2="1753" y2="80" stroke="#e65100" stroke-width="3" stroke-linecap="round"/>
+<text x="1761" y="84.5" font-family="'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="12.5" text-anchor="start" font-weight="normal" fill="#1a1a1a">MCU output signal (3.3 V logic)</text>
+<line x1="1454" y1="104" x2="1488" y2="104" stroke="#c62828" stroke-width="3" stroke-linecap="round"/>
+<text x="1496" y="108.5" font-family="'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="12.5" text-anchor="start" font-weight="normal" fill="#1a1a1a">+5 V (relay coils)</text>
+<line x1="1719" y1="104" x2="1753" y2="104" stroke="#ef6c00" stroke-width="3" stroke-linecap="round"/>
+<text x="1761" y="108.5" font-family="'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="12.5" text-anchor="start" font-weight="normal" fill="#1a1a1a">+12 V DC</text>
+<line x1="1454" y1="128" x2="1488" y2="128" stroke="#212121" stroke-width="3" stroke-linecap="round"/>
+<text x="1496" y="132.5" font-family="'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="12.5" text-anchor="start" font-weight="normal" fill="#1a1a1a">Ground / DC return</text>
+<line x1="1719" y1="128" x2="1753" y2="128" stroke="#7b1fa2" stroke-width="3" stroke-linecap="round"/>
+<text x="1761" y="132.5" font-family="'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="12.5" text-anchor="start" font-weight="normal" fill="#1a1a1a">24 VAC control wiring</text>
+<line x1="1454" y1="152" x2="1488" y2="152" stroke="#00897b" stroke-width="3" stroke-linecap="round"/>
+<text x="1496" y="156.5" font-family="'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="12.5" text-anchor="start" font-weight="normal" fill="#1a1a1a">RS485 A+ (solid) / B− (dashed)</text>
+<line x1="1719" y1="152" x2="1753" y2="152" stroke="#546e7a" stroke-width="3" stroke-linecap="round"/>
+<text x="1761" y="156.5" font-family="'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="12.5" text-anchor="start" font-weight="normal" fill="#1a1a1a">USB / video</text>
+<rect x="1454" y="159" width="30.200000000000003" height="18" rx="9" fill="#fff" stroke="#5f6368" stroke-width="1.6"/>
+<text x="1469.1" y="172.5" font-family="Consolas, 'DejaVu Sans Mono', monospace" font-size="11.5" text-anchor="middle" font-weight="bold" fill="#5f6368">NET</text>
+<text x="1492.2" y="172.5" font-family="'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="12" text-anchor="start" font-weight="normal" fill="#5f6368">net label: joins every tag with the same name</text>
+<rect x="770" y="250" width="400" height="660" rx="22" fill="#0f7c80" stroke="#0a5558" stroke-width="2"/>
+<rect x="935" y="224" width="70" height="34" rx="5" fill="#cfd8dc" stroke="#78909c" stroke-width="1.5"/>
+<text x="970" y="246" font-family="'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="12" text-anchor="middle" font-weight="bold" fill="#1a1a1a">USB-C</text>
+<text x="970" y="296" font-family="'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="22" text-anchor="middle" font-weight="bold" fill="#fff">Arduino UNO Q</text>
+<text x="970" y="318" font-family="'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="13" text-anchor="middle" font-weight="normal" fill="#d7f1f1">ABX00162</text>
+<rect x="890" y="340" width="160" height="44" rx="4" fill="#102a2b" stroke="#0a5558" stroke-width="1.5"/>
+<text x="970" y="360" font-family="'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="12" text-anchor="middle" font-weight="bold" fill="#fff">QRB2210 (Linux)</text>
+<text x="970" y="376" font-family="'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="10.5" text-anchor="middle" font-weight="normal" fill="#b2dfdb">bridge, HMI, MQTT, Wi-Fi</text>
+<rect x="890" y="840" width="160" height="44" rx="4" fill="#102a2b" stroke="#0a5558" stroke-width="1.5"/>
+<text x="970" y="860" font-family="'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="12" text-anchor="middle" font-weight="bold" fill="#fff">STM32U585 (MCU)</text>
+<text x="970" y="876" font-family="'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="10.5" text-anchor="middle" font-weight="normal" fill="#b2dfdb">all D/A header I/O</text>
+<text x="970" y="550" font-family="'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="12" text-anchor="middle" font-weight="normal" fill="#fff">All MCU pins: 3.3 V logic.</text>
+<text x="970" y="567" font-family="'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="12" text-anchor="middle" font-weight="bold" fill="#ffe082">5 V tolerant except A0, A1.</text>
+<rect x="1143" y="293" width="14" height="14" fill="#263238" stroke="#cfd8dc" stroke-width="1"/>
+<text x="1136" y="304.5" font-family="Consolas, 'DejaVu Sans Mono', monospace" font-size="12" text-anchor="end" font-weight="normal" fill="#fff">D21   PB10</text>
+<rect x="1143" y="321" width="14" height="14" fill="#263238" stroke="#cfd8dc" stroke-width="1"/>
+<text x="1136" y="332.5" font-family="Consolas, 'DejaVu Sans Mono', monospace" font-size="12" text-anchor="end" font-weight="normal" fill="#fff">D20   PB11</text>
+<rect x="1143" y="349" width="14" height="14" fill="#263238" stroke="#cfd8dc" stroke-width="1"/>
+<text x="1136" y="360.5" font-family="Consolas, 'DejaVu Sans Mono', monospace" font-size="12" text-anchor="end" font-weight="normal" fill="#fff">AREF</text>
+<rect x="1143" y="377" width="14" height="14" fill="#263238" stroke="#cfd8dc" stroke-width="1"/>
+<text x="1136" y="388.5" font-family="Consolas, 'DejaVu Sans Mono', monospace" font-size="12" text-anchor="end" font-weight="normal" fill="#fff">GND</text>
+<rect x="1143" y="405" width="14" height="14" fill="#263238" stroke="#cfd8dc" stroke-width="1"/>
+<text x="1136" y="416.5" font-family="Consolas, 'DejaVu Sans Mono', monospace" font-size="12" text-anchor="end" font-weight="normal" fill="#fff">D13   PB13</text>
+<rect x="1143" y="433" width="14" height="14" fill="#263238" stroke="#cfd8dc" stroke-width="1"/>
+<text x="1136" y="444.5" font-family="Consolas, 'DejaVu Sans Mono', monospace" font-size="12" text-anchor="end" font-weight="normal" fill="#fff">D12   PB14</text>
+<rect x="1143" y="461" width="14" height="14" fill="#263238" stroke="#cfd8dc" stroke-width="1"/>
+<text x="1136" y="472.5" font-family="Consolas, 'DejaVu Sans Mono', monospace" font-size="12" text-anchor="end" font-weight="normal" fill="#fff">~D11  PB15</text>
+<rect x="1143" y="489" width="14" height="14" fill="#263238" stroke="#cfd8dc" stroke-width="1"/>
+<text x="1136" y="500.5" font-family="Consolas, 'DejaVu Sans Mono', monospace" font-size="12" text-anchor="end" font-weight="normal" fill="#fff">~D10  PB9</text>
+<rect x="1143" y="517" width="14" height="14" fill="#263238" stroke="#cfd8dc" stroke-width="1"/>
+<text x="1136" y="528.5" font-family="Consolas, 'DejaVu Sans Mono', monospace" font-size="12" text-anchor="end" font-weight="normal" fill="#fff">~D9   PB8</text>
+<rect x="1143" y="545" width="14" height="14" fill="#263238" stroke="#cfd8dc" stroke-width="1"/>
+<text x="1136" y="556.5" font-family="Consolas, 'DejaVu Sans Mono', monospace" font-size="12" text-anchor="end" font-weight="normal" fill="#fff">D8    PB4</text>
+<rect x="1143" y="587" width="14" height="14" fill="#263238" stroke="#cfd8dc" stroke-width="1"/>
+<text x="1136" y="598.5" font-family="Consolas, 'DejaVu Sans Mono', monospace" font-size="12" text-anchor="end" font-weight="normal" fill="#fff">D7    PB2</text>
+<rect x="1143" y="615" width="14" height="14" fill="#263238" stroke="#cfd8dc" stroke-width="1"/>
+<text x="1136" y="626.5" font-family="Consolas, 'DejaVu Sans Mono', monospace" font-size="12" text-anchor="end" font-weight="normal" fill="#fff">~D6   PB1</text>
+<rect x="1143" y="643" width="14" height="14" fill="#263238" stroke="#cfd8dc" stroke-width="1"/>
+<text x="1136" y="654.5" font-family="Consolas, 'DejaVu Sans Mono', monospace" font-size="12" text-anchor="end" font-weight="normal" fill="#fff">~D5   PA11</text>
+<rect x="1143" y="671" width="14" height="14" fill="#263238" stroke="#cfd8dc" stroke-width="1"/>
+<text x="1136" y="682.5" font-family="Consolas, 'DejaVu Sans Mono', monospace" font-size="12" text-anchor="end" font-weight="normal" fill="#fff">D4    PA12</text>
+<rect x="1143" y="699" width="14" height="14" fill="#263238" stroke="#cfd8dc" stroke-width="1"/>
+<text x="1136" y="710.5" font-family="Consolas, 'DejaVu Sans Mono', monospace" font-size="12" text-anchor="end" font-weight="normal" fill="#fff">~D3   PB0</text>
+<rect x="1143" y="727" width="14" height="14" fill="#263238" stroke="#cfd8dc" stroke-width="1"/>
+<text x="1136" y="738.5" font-family="Consolas, 'DejaVu Sans Mono', monospace" font-size="12" text-anchor="end" font-weight="normal" fill="#fff">D2    PB3</text>
+<rect x="1143" y="755" width="14" height="14" fill="#263238" stroke="#cfd8dc" stroke-width="1"/>
+<text x="1136" y="766.5" font-family="Consolas, 'DejaVu Sans Mono', monospace" font-size="12" text-anchor="end" font-weight="normal" fill="#fff">D1    PB6</text>
+<rect x="1143" y="783" width="14" height="14" fill="#263238" stroke="#cfd8dc" stroke-width="1"/>
+<text x="1136" y="794.5" font-family="Consolas, 'DejaVu Sans Mono', monospace" font-size="12" text-anchor="end" font-weight="normal" fill="#fff">D0    PB7</text>
+<rect x="783" y="405" width="14" height="14" fill="#263238" stroke="#cfd8dc" stroke-width="1"/>
+<text x="804" y="416.5" font-family="Consolas, 'DejaVu Sans Mono', monospace" font-size="12" text-anchor="start" font-weight="normal" fill="#fff">BOOT</text>
+<rect x="783" y="433" width="14" height="14" fill="#263238" stroke="#cfd8dc" stroke-width="1"/>
+<text x="804" y="444.5" font-family="Consolas, 'DejaVu Sans Mono', monospace" font-size="12" text-anchor="start" font-weight="normal" fill="#fff">IOREF</text>
+<rect x="783" y="461" width="14" height="14" fill="#263238" stroke="#cfd8dc" stroke-width="1"/>
+<text x="804" y="472.5" font-family="Consolas, 'DejaVu Sans Mono', monospace" font-size="12" text-anchor="start" font-weight="normal" fill="#fff">RESET</text>
+<rect x="783" y="489" width="14" height="14" fill="#263238" stroke="#cfd8dc" stroke-width="1"/>
+<text x="804" y="500.5" font-family="Consolas, 'DejaVu Sans Mono', monospace" font-size="12" text-anchor="start" font-weight="normal" fill="#fff">+3V3   OUT</text>
+<rect x="783" y="517" width="14" height="14" fill="#263238" stroke="#cfd8dc" stroke-width="1"/>
+<text x="804" y="528.5" font-family="Consolas, 'DejaVu Sans Mono', monospace" font-size="12" text-anchor="start" font-weight="normal" fill="#fff">+5V    OUT</text>
+<rect x="783" y="545" width="14" height="14" fill="#263238" stroke="#cfd8dc" stroke-width="1"/>
+<text x="804" y="556.5" font-family="Consolas, 'DejaVu Sans Mono', monospace" font-size="12" text-anchor="start" font-weight="normal" fill="#fff">GND</text>
+<rect x="783" y="573" width="14" height="14" fill="#263238" stroke="#cfd8dc" stroke-width="1"/>
+<text x="804" y="584.5" font-family="Consolas, 'DejaVu Sans Mono', monospace" font-size="12" text-anchor="start" font-weight="normal" fill="#fff">GND </text>
+<rect x="783" y="601" width="14" height="14" fill="#263238" stroke="#cfd8dc" stroke-width="1"/>
+<text x="804" y="612.5" font-family="Consolas, 'DejaVu Sans Mono', monospace" font-size="12" text-anchor="start" font-weight="normal" fill="#fff">VIN    7–24 V IN</text>
+<rect x="783" y="643" width="14" height="14" fill="#263238" stroke="#cfd8dc" stroke-width="1"/>
+<text x="804" y="654.5" font-family="Consolas, 'DejaVu Sans Mono', monospace" font-size="12" text-anchor="start" font-weight="normal" fill="#fff">A0 D14 PA4</text>
+<rect x="783" y="671" width="14" height="14" fill="#263238" stroke="#cfd8dc" stroke-width="1"/>
+<text x="804" y="682.5" font-family="Consolas, 'DejaVu Sans Mono', monospace" font-size="12" text-anchor="start" font-weight="normal" fill="#fff">A1 D15 PA5</text>
+<rect x="783" y="699" width="14" height="14" fill="#263238" stroke="#cfd8dc" stroke-width="1"/>
+<text x="804" y="710.5" font-family="Consolas, 'DejaVu Sans Mono', monospace" font-size="12" text-anchor="start" font-weight="normal" fill="#fff">A2 D16 PA6</text>
+<rect x="783" y="727" width="14" height="14" fill="#263238" stroke="#cfd8dc" stroke-width="1"/>
+<text x="804" y="738.5" font-family="Consolas, 'DejaVu Sans Mono', monospace" font-size="12" text-anchor="start" font-weight="normal" fill="#fff">A3 D17 PA7</text>
+<rect x="783" y="755" width="14" height="14" fill="#263238" stroke="#cfd8dc" stroke-width="1"/>
+<text x="804" y="766.5" font-family="Consolas, 'DejaVu Sans Mono', monospace" font-size="12" text-anchor="start" font-weight="normal" fill="#fff">A4 D18 PC1</text>
+<rect x="783" y="783" width="14" height="14" fill="#263238" stroke="#cfd8dc" stroke-width="1"/>
+<text x="804" y="794.5" font-family="Consolas, 'DejaVu Sans Mono', monospace" font-size="12" text-anchor="start" font-weight="normal" fill="#fff">A5 D19 PC0</text>
+<text x="975" y="654.5" font-family="'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="11" text-anchor="start" font-weight="bold" fill="#ffe082">⚠ 3.3 V only</text>
+<text x="975" y="682.5" font-family="'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="11" text-anchor="start" font-weight="bold" fill="#ffe082">⚠ 3.3 V only</text>
+<line x1="1158" y1="300" x2="1188" y2="300" stroke="#5f6368" stroke-width="1.4" stroke-dasharray="3 3" stroke-linecap="round"/>
+<text x="1194" y="304.5" font-family="'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="12" text-anchor="start" font-weight="normal" fill="#5f6368">spare (SCL)</text>
+<line x1="1158" y1="328" x2="1188" y2="328" stroke="#9e9e9e" stroke-width="1.4" stroke-dasharray="3 3" stroke-linecap="round"/>
+<text x="1194" y="332.5" font-family="'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="12" text-anchor="start" font-weight="normal" fill="#5f6368">spare (SDA) — proposed: electric heat stage 2 relay → Unico S2 (not fitted)</text>
+<text x="1194" y="360.5" font-family="'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="11" text-anchor="start" font-weight="normal" fill="#5f6368" font-style="italic">n/c</text>
+<text x="1194" y="388.5" font-family="'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="11" text-anchor="start" font-weight="normal" fill="#5f6368" font-style="italic">n/c</text>
+<line x1="1158" y1="412" x2="1186" y2="412" stroke="#e65100" stroke-width="2.2" stroke-linecap="round"/>
+<rect x="1188" y="403" width="30.200000000000003" height="18" rx="9" fill="#fff" stroke="#e65100" stroke-width="1.6"/>
+<text x="1203.1" y="416.5" font-family="Consolas, 'DejaVu Sans Mono', monospace" font-size="11.5" text-anchor="middle" font-weight="bold" fill="#e65100">D13</text>
+<text x="1226.2" y="416.5" font-family="'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="11.5" text-anchor="start" font-weight="normal" fill="#e65100">high_heat → Unico W/W2 (relay board, left)</text>
+<line x1="1158" y1="440" x2="1186" y2="440" stroke="#e65100" stroke-width="2.2" stroke-linecap="round"/>
+<rect x="1188" y="431" width="30.200000000000003" height="18" rx="9" fill="#fff" stroke="#e65100" stroke-width="1.6"/>
+<text x="1203.1" y="444.5" font-family="Consolas, 'DejaVu Sans Mono', monospace" font-size="11.5" text-anchor="middle" font-weight="bold" fill="#e65100">D12</text>
+<text x="1226.2" y="444.5" font-family="'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="11.5" text-anchor="start" font-weight="normal" fill="#e65100">low_cool → Unico Y1 (relay board, left)</text>
+<line x1="1158" y1="468" x2="1186" y2="468" stroke="#e65100" stroke-width="2.2" stroke-linecap="round"/>
+<rect x="1188" y="459" width="30.200000000000003" height="18" rx="9" fill="#fff" stroke="#e65100" stroke-width="1.6"/>
+<text x="1203.1" y="472.5" font-family="Consolas, 'DejaVu Sans Mono', monospace" font-size="11.5" text-anchor="middle" font-weight="bold" fill="#e65100">D11</text>
+<text x="1226.2" y="472.5" font-family="'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="11.5" text-anchor="start" font-weight="normal" fill="#e65100">high_cool → Unico Y2 (relay board, left)</text>
+<line x1="1262" y1="491" x2="1262" y2="784" stroke="#1f6fd1" stroke-width="2.6" stroke-linecap="round"/>
+<rect x="1240" y="784" width="37.6" height="18" rx="9" fill="#fff" stroke="#1f6fd1" stroke-width="1.6"/>
+<text x="1258.8" y="797.5" font-family="Consolas, 'DejaVu Sans Mono', monospace" font-size="11.5" text-anchor="middle" font-weight="bold" fill="#1f6fd1">+3V3</text>
+<line x1="1158" y1="500" x2="1290" y2="500" stroke="#1f6fd1" stroke-width="2.2" stroke-linecap="round"/>
+<line x1="1262" y1="491" x2="1290" y2="491" stroke="#1f6fd1" stroke-width="1.6" stroke-linecap="round"/>
+<circle cx="1262" cy="491" r="3" fill="#1f6fd1"/>
+<rect x="1290" y="484" width="180" height="24" rx="3" fill="#ffffff" stroke="#5f6368" stroke-width="1.5"/>
+<text x="1296" y="494.5" font-family="Consolas, 'DejaVu Sans Mono', monospace" font-size="9.5" text-anchor="start" font-weight="normal" fill="#5f6368">COM</text>
+<text x="1296" y="505" font-family="Consolas, 'DejaVu Sans Mono', monospace" font-size="9.5" text-anchor="start" font-weight="normal" fill="#5f6368">NO</text>
+<text x="1380.0" y="500" font-family="Consolas, 'DejaVu Sans Mono', monospace" font-size="11" text-anchor="middle" font-weight="bold" fill="#1f6fd1">vent_in</text>
+<text x="1464" y="494.5" font-family="Consolas, 'DejaVu Sans Mono', monospace" font-size="9.5" text-anchor="end" font-weight="normal" fill="#5f6368">A1</text>
+<text x="1464" y="505" font-family="Consolas, 'DejaVu Sans Mono', monospace" font-size="9.5" text-anchor="end" font-weight="normal" fill="#5f6368">A2</text>
+<line x1="1470" y1="501" x2="1500" y2="501" stroke="#7b1fa2" stroke-width="1.6" stroke-linecap="round"/>
+<circle cx="1500" cy="501" r="3" fill="#7b1fa2"/>
+<line x1="1470" y1="491" x2="1560" y2="491" stroke="#7b1fa2" stroke-width="2.2" stroke-linecap="round"/>
+<text x="1568" y="495" font-family="'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="12" text-anchor="start" font-weight="bold" fill="#7b1fa2">Vent timer out</text>
+<line x1="1158" y1="528" x2="1290" y2="528" stroke="#1f6fd1" stroke-width="2.2" stroke-linecap="round"/>
+<line x1="1262" y1="519" x2="1290" y2="519" stroke="#1f6fd1" stroke-width="1.6" stroke-linecap="round"/>
+<circle cx="1262" cy="519" r="3" fill="#1f6fd1"/>
+<rect x="1290" y="512" width="180" height="24" rx="3" fill="#ffffff" stroke="#5f6368" stroke-width="1.5"/>
+<text x="1296" y="522.5" font-family="Consolas, 'DejaVu Sans Mono', monospace" font-size="9.5" text-anchor="start" font-weight="normal" fill="#5f6368">COM</text>
+<text x="1296" y="533" font-family="Consolas, 'DejaVu Sans Mono', monospace" font-size="9.5" text-anchor="start" font-weight="normal" fill="#5f6368">NO</text>
+<text x="1380.0" y="528" font-family="Consolas, 'DejaVu Sans Mono', monospace" font-size="11" text-anchor="middle" font-weight="bold" fill="#1f6fd1">high_humidity</text>
+<text x="1464" y="522.5" font-family="Consolas, 'DejaVu Sans Mono', monospace" font-size="9.5" text-anchor="end" font-weight="normal" fill="#5f6368">A1</text>
+<text x="1464" y="533" font-family="Consolas, 'DejaVu Sans Mono', monospace" font-size="9.5" text-anchor="end" font-weight="normal" fill="#5f6368">A2</text>
+<line x1="1470" y1="529" x2="1500" y2="529" stroke="#7b1fa2" stroke-width="1.6" stroke-linecap="round"/>
+<circle cx="1500" cy="529" r="3" fill="#7b1fa2"/>
+<line x1="1470" y1="519" x2="1560" y2="519" stroke="#7b1fa2" stroke-width="2.2" stroke-linecap="round"/>
+<text x="1568" y="523" font-family="'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="12" text-anchor="start" font-weight="bold" fill="#7b1fa2">Humidistat out</text>
+<line x1="1158" y1="556" x2="1290" y2="556" stroke="#1f6fd1" stroke-width="2.2" stroke-linecap="round"/>
+<line x1="1262" y1="547" x2="1290" y2="547" stroke="#1f6fd1" stroke-width="1.6" stroke-linecap="round"/>
+<circle cx="1262" cy="547" r="3" fill="#1f6fd1"/>
+<rect x="1290" y="540" width="180" height="24" rx="3" fill="#ffffff" stroke="#5f6368" stroke-width="1.5"/>
+<text x="1296" y="550.5" font-family="Consolas, 'DejaVu Sans Mono', monospace" font-size="9.5" text-anchor="start" font-weight="normal" fill="#5f6368">COM</text>
+<text x="1296" y="561" font-family="Consolas, 'DejaVu Sans Mono', monospace" font-size="9.5" text-anchor="start" font-weight="normal" fill="#5f6368">NO</text>
+<text x="1380.0" y="556" font-family="Consolas, 'DejaVu Sans Mono', monospace" font-size="11" text-anchor="middle" font-weight="bold" fill="#1f6fd1">downstairs_heat</text>
+<text x="1464" y="550.5" font-family="Consolas, 'DejaVu Sans Mono', monospace" font-size="9.5" text-anchor="end" font-weight="normal" fill="#5f6368">A1</text>
+<text x="1464" y="561" font-family="Consolas, 'DejaVu Sans Mono', monospace" font-size="9.5" text-anchor="end" font-weight="normal" fill="#5f6368">A2</text>
+<line x1="1470" y1="557" x2="1500" y2="557" stroke="#7b1fa2" stroke-width="1.6" stroke-linecap="round"/>
+<circle cx="1500" cy="557" r="3" fill="#7b1fa2"/>
+<line x1="1470" y1="547" x2="1560" y2="547" stroke="#7b1fa2" stroke-width="2.2" stroke-linecap="round"/>
+<text x="1568" y="551" font-family="'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="12" text-anchor="start" font-weight="bold" fill="#7b1fa2">W</text>
+<line x1="1158" y1="598" x2="1290" y2="598" stroke="#1f6fd1" stroke-width="2.2" stroke-linecap="round"/>
+<line x1="1262" y1="589" x2="1290" y2="589" stroke="#1f6fd1" stroke-width="1.6" stroke-linecap="round"/>
+<circle cx="1262" cy="589" r="3" fill="#1f6fd1"/>
+<rect x="1290" y="582" width="180" height="24" rx="3" fill="#ffffff" stroke="#5f6368" stroke-width="1.5"/>
+<text x="1296" y="592.5" font-family="Consolas, 'DejaVu Sans Mono', monospace" font-size="9.5" text-anchor="start" font-weight="normal" fill="#5f6368">COM</text>
+<text x="1296" y="603" font-family="Consolas, 'DejaVu Sans Mono', monospace" font-size="9.5" text-anchor="start" font-weight="normal" fill="#5f6368">NO</text>
+<text x="1380.0" y="598" font-family="Consolas, 'DejaVu Sans Mono', monospace" font-size="11" text-anchor="middle" font-weight="bold" fill="#1f6fd1">downstairs_cool</text>
+<text x="1464" y="592.5" font-family="Consolas, 'DejaVu Sans Mono', monospace" font-size="9.5" text-anchor="end" font-weight="normal" fill="#5f6368">A1</text>
+<text x="1464" y="603" font-family="Consolas, 'DejaVu Sans Mono', monospace" font-size="9.5" text-anchor="end" font-weight="normal" fill="#5f6368">A2</text>
+<line x1="1470" y1="599" x2="1500" y2="599" stroke="#7b1fa2" stroke-width="1.6" stroke-linecap="round"/>
+<circle cx="1500" cy="599" r="3" fill="#7b1fa2"/>
+<line x1="1470" y1="589" x2="1560" y2="589" stroke="#7b1fa2" stroke-width="2.2" stroke-linecap="round"/>
+<text x="1568" y="593" font-family="'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="12" text-anchor="start" font-weight="bold" fill="#7b1fa2">Y</text>
+<line x1="1158" y1="626" x2="1290" y2="626" stroke="#1f6fd1" stroke-width="2.2" stroke-linecap="round"/>
+<line x1="1262" y1="617" x2="1290" y2="617" stroke="#1f6fd1" stroke-width="1.6" stroke-linecap="round"/>
+<circle cx="1262" cy="617" r="3" fill="#1f6fd1"/>
+<rect x="1290" y="610" width="180" height="24" rx="3" fill="#ffffff" stroke="#5f6368" stroke-width="1.5"/>
+<text x="1296" y="620.5" font-family="Consolas, 'DejaVu Sans Mono', monospace" font-size="9.5" text-anchor="start" font-weight="normal" fill="#5f6368">COM</text>
+<text x="1296" y="631" font-family="Consolas, 'DejaVu Sans Mono', monospace" font-size="9.5" text-anchor="start" font-weight="normal" fill="#5f6368">NO</text>
+<text x="1380.0" y="626" font-family="Consolas, 'DejaVu Sans Mono', monospace" font-size="11" text-anchor="middle" font-weight="bold" fill="#1f6fd1">theater_heat</text>
+<text x="1464" y="620.5" font-family="Consolas, 'DejaVu Sans Mono', monospace" font-size="9.5" text-anchor="end" font-weight="normal" fill="#5f6368">A1</text>
+<text x="1464" y="631" font-family="Consolas, 'DejaVu Sans Mono', monospace" font-size="9.5" text-anchor="end" font-weight="normal" fill="#5f6368">A2</text>
+<line x1="1470" y1="627" x2="1500" y2="627" stroke="#7b1fa2" stroke-width="1.6" stroke-linecap="round"/>
+<circle cx="1500" cy="627" r="3" fill="#7b1fa2"/>
+<line x1="1470" y1="617" x2="1560" y2="617" stroke="#7b1fa2" stroke-width="2.2" stroke-linecap="round"/>
+<text x="1568" y="621" font-family="'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="12" text-anchor="start" font-weight="bold" fill="#7b1fa2">W</text>
+<line x1="1158" y1="654" x2="1290" y2="654" stroke="#1f6fd1" stroke-width="2.2" stroke-linecap="round"/>
+<line x1="1262" y1="645" x2="1290" y2="645" stroke="#1f6fd1" stroke-width="1.6" stroke-linecap="round"/>
+<circle cx="1262" cy="645" r="3" fill="#1f6fd1"/>
+<rect x="1290" y="638" width="180" height="24" rx="3" fill="#ffffff" stroke="#5f6368" stroke-width="1.5"/>
+<text x="1296" y="648.5" font-family="Consolas, 'DejaVu Sans Mono', monospace" font-size="9.5" text-anchor="start" font-weight="normal" fill="#5f6368">COM</text>
+<text x="1296" y="659" font-family="Consolas, 'DejaVu Sans Mono', monospace" font-size="9.5" text-anchor="start" font-weight="normal" fill="#5f6368">NO</text>
+<text x="1380.0" y="654" font-family="Consolas, 'DejaVu Sans Mono', monospace" font-size="11" text-anchor="middle" font-weight="bold" fill="#1f6fd1">theater_cool</text>
+<text x="1464" y="648.5" font-family="Consolas, 'DejaVu Sans Mono', monospace" font-size="9.5" text-anchor="end" font-weight="normal" fill="#5f6368">A1</text>
+<text x="1464" y="659" font-family="Consolas, 'DejaVu Sans Mono', monospace" font-size="9.5" text-anchor="end" font-weight="normal" fill="#5f6368">A2</text>
+<line x1="1470" y1="655" x2="1500" y2="655" stroke="#7b1fa2" stroke-width="1.6" stroke-linecap="round"/>
+<circle cx="1500" cy="655" r="3" fill="#7b1fa2"/>
+<line x1="1470" y1="645" x2="1560" y2="645" stroke="#7b1fa2" stroke-width="2.2" stroke-linecap="round"/>
+<text x="1568" y="649" font-family="'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="12" text-anchor="start" font-weight="bold" fill="#7b1fa2">Y</text>
+<line x1="1158" y1="682" x2="1290" y2="682" stroke="#1f6fd1" stroke-width="2.2" stroke-linecap="round"/>
+<line x1="1262" y1="673" x2="1290" y2="673" stroke="#1f6fd1" stroke-width="1.6" stroke-linecap="round"/>
+<circle cx="1262" cy="673" r="3" fill="#1f6fd1"/>
+<rect x="1290" y="666" width="180" height="24" rx="3" fill="#ffffff" stroke="#5f6368" stroke-width="1.5"/>
+<text x="1296" y="676.5" font-family="Consolas, 'DejaVu Sans Mono', monospace" font-size="9.5" text-anchor="start" font-weight="normal" fill="#5f6368">COM</text>
+<text x="1296" y="687" font-family="Consolas, 'DejaVu Sans Mono', monospace" font-size="9.5" text-anchor="start" font-weight="normal" fill="#5f6368">NO</text>
+<text x="1380.0" y="682" font-family="Consolas, 'DejaVu Sans Mono', monospace" font-size="11" text-anchor="middle" font-weight="bold" fill="#1f6fd1">main_heat</text>
+<text x="1464" y="676.5" font-family="Consolas, 'DejaVu Sans Mono', monospace" font-size="9.5" text-anchor="end" font-weight="normal" fill="#5f6368">A1</text>
+<text x="1464" y="687" font-family="Consolas, 'DejaVu Sans Mono', monospace" font-size="9.5" text-anchor="end" font-weight="normal" fill="#5f6368">A2</text>
+<line x1="1470" y1="683" x2="1500" y2="683" stroke="#7b1fa2" stroke-width="1.6" stroke-linecap="round"/>
+<circle cx="1500" cy="683" r="3" fill="#7b1fa2"/>
+<line x1="1470" y1="673" x2="1560" y2="673" stroke="#7b1fa2" stroke-width="2.2" stroke-linecap="round"/>
+<text x="1568" y="677" font-family="'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="12" text-anchor="start" font-weight="bold" fill="#7b1fa2">W</text>
+<line x1="1158" y1="710" x2="1290" y2="710" stroke="#1f6fd1" stroke-width="2.2" stroke-linecap="round"/>
+<line x1="1262" y1="701" x2="1290" y2="701" stroke="#1f6fd1" stroke-width="1.6" stroke-linecap="round"/>
+<circle cx="1262" cy="701" r="3" fill="#1f6fd1"/>
+<rect x="1290" y="694" width="180" height="24" rx="3" fill="#ffffff" stroke="#5f6368" stroke-width="1.5"/>
+<text x="1296" y="704.5" font-family="Consolas, 'DejaVu Sans Mono', monospace" font-size="9.5" text-anchor="start" font-weight="normal" fill="#5f6368">COM</text>
+<text x="1296" y="715" font-family="Consolas, 'DejaVu Sans Mono', monospace" font-size="9.5" text-anchor="start" font-weight="normal" fill="#5f6368">NO</text>
+<text x="1380.0" y="710" font-family="Consolas, 'DejaVu Sans Mono', monospace" font-size="11" text-anchor="middle" font-weight="bold" fill="#1f6fd1">main_high_cool</text>
+<text x="1464" y="704.5" font-family="Consolas, 'DejaVu Sans Mono', monospace" font-size="9.5" text-anchor="end" font-weight="normal" fill="#5f6368">A1</text>
+<text x="1464" y="715" font-family="Consolas, 'DejaVu Sans Mono', monospace" font-size="9.5" text-anchor="end" font-weight="normal" fill="#5f6368">A2</text>
+<line x1="1470" y1="711" x2="1500" y2="711" stroke="#7b1fa2" stroke-width="1.6" stroke-linecap="round"/>
+<circle cx="1500" cy="711" r="3" fill="#7b1fa2"/>
+<line x1="1470" y1="701" x2="1560" y2="701" stroke="#7b1fa2" stroke-width="2.2" stroke-linecap="round"/>
+<text x="1568" y="705" font-family="'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="12" text-anchor="start" font-weight="bold" fill="#7b1fa2">Y2</text>
+<line x1="1158" y1="738" x2="1290" y2="738" stroke="#1f6fd1" stroke-width="2.2" stroke-linecap="round"/>
+<line x1="1262" y1="729" x2="1290" y2="729" stroke="#1f6fd1" stroke-width="1.6" stroke-linecap="round"/>
+<circle cx="1262" cy="729" r="3" fill="#1f6fd1"/>
+<rect x="1290" y="722" width="180" height="24" rx="3" fill="#ffffff" stroke="#5f6368" stroke-width="1.5"/>
+<text x="1296" y="732.5" font-family="Consolas, 'DejaVu Sans Mono', monospace" font-size="9.5" text-anchor="start" font-weight="normal" fill="#5f6368">COM</text>
+<text x="1296" y="743" font-family="Consolas, 'DejaVu Sans Mono', monospace" font-size="9.5" text-anchor="start" font-weight="normal" fill="#5f6368">NO</text>
+<text x="1380.0" y="738" font-family="Consolas, 'DejaVu Sans Mono', monospace" font-size="11" text-anchor="middle" font-weight="bold" fill="#1f6fd1">main_low_cool</text>
+<text x="1464" y="732.5" font-family="Consolas, 'DejaVu Sans Mono', monospace" font-size="9.5" text-anchor="end" font-weight="normal" fill="#5f6368">A1</text>
+<text x="1464" y="743" font-family="Consolas, 'DejaVu Sans Mono', monospace" font-size="9.5" text-anchor="end" font-weight="normal" fill="#5f6368">A2</text>
+<line x1="1470" y1="739" x2="1500" y2="739" stroke="#7b1fa2" stroke-width="1.6" stroke-linecap="round"/>
+<circle cx="1500" cy="739" r="3" fill="#7b1fa2"/>
+<line x1="1470" y1="729" x2="1560" y2="729" stroke="#7b1fa2" stroke-width="2.2" stroke-linecap="round"/>
+<text x="1568" y="733" font-family="'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="12" text-anchor="start" font-weight="bold" fill="#7b1fa2">Y1</text>
+<line x1="1158" y1="766" x2="1290" y2="766" stroke="#1f6fd1" stroke-width="2.2" stroke-dasharray="6 4" stroke-linecap="round"/>
+<line x1="1262" y1="757" x2="1290" y2="757" stroke="#1f6fd1" stroke-width="1.6" stroke-dasharray="6 4" stroke-linecap="round"/>
+<circle cx="1262" cy="757" r="3" fill="#1f6fd1"/>
+<rect x="1290" y="750" width="180" height="24" rx="3" fill="#ffffff" stroke="#9e9e9e" stroke-width="1.5" stroke-dasharray="5 4"/>
+<text x="1296" y="760.5" font-family="Consolas, 'DejaVu Sans Mono', monospace" font-size="9.5" text-anchor="start" font-weight="normal" fill="#5f6368">COM</text>
+<text x="1296" y="771" font-family="Consolas, 'DejaVu Sans Mono', monospace" font-size="9.5" text-anchor="start" font-weight="normal" fill="#5f6368">NO</text>
+<text x="1380.0" y="766" font-family="Consolas, 'DejaVu Sans Mono', monospace" font-size="11" text-anchor="middle" font-weight="bold" fill="#1f6fd1">main_damper_open</text>
+<text x="1464" y="760.5" font-family="Consolas, 'DejaVu Sans Mono', monospace" font-size="9.5" text-anchor="end" font-weight="normal" fill="#5f6368">A1</text>
+<text x="1464" y="771" font-family="Consolas, 'DejaVu Sans Mono', monospace" font-size="9.5" text-anchor="end" font-weight="normal" fill="#5f6368">A2</text>
+<line x1="1470" y1="767" x2="1500" y2="767" stroke="#7b1fa2" stroke-width="1.6" stroke-dasharray="6 4" stroke-linecap="round"/>
+<circle cx="1500" cy="767" r="3" fill="#7b1fa2"/>
+<line x1="1470" y1="757" x2="1560" y2="757" stroke="#7b1fa2" stroke-width="2.2" stroke-dasharray="6 4" stroke-linecap="round"/>
+<text x="1568" y="761" font-family="'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="12" text-anchor="start" font-weight="bold" fill="#7b1fa2">S2A switch</text>
+<line x1="1500" y1="501" x2="1500" y2="784" stroke="#7b1fa2" stroke-width="2.6" stroke-linecap="round"/>
+<rect x="1470" y="784" width="59.800000000000004" height="18" rx="9" fill="#fff" stroke="#7b1fa2" stroke-width="1.6"/>
+<text x="1499.9" y="797.5" font-family="Consolas, 'DejaVu Sans Mono', monospace" font-size="11.5" text-anchor="middle" font-weight="bold" fill="#7b1fa2">24VAC C</text>
+<rect x="1560" y="480" width="300" height="56" rx="5" fill="none" stroke="#7b1fa2" stroke-width="1.4"/>
+<text x="1852" y="494" font-family="'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="12" text-anchor="end" font-weight="bold" fill="#5f6368">Humidity controller</text>
+<rect x="1560" y="536" width="300" height="70" rx="5" fill="none" stroke="#7b1fa2" stroke-width="1.4"/>
+<text x="1852" y="550" font-family="'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="12" text-anchor="end" font-weight="bold" fill="#5f6368">Downstairs thermostat</text>
+<rect x="1560" y="606" width="300" height="56" rx="5" fill="none" stroke="#7b1fa2" stroke-width="1.4"/>
+<text x="1852" y="620" font-family="'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="12" text-anchor="end" font-weight="bold" fill="#5f6368">Theater thermostat</text>
+<rect x="1560" y="662" width="300" height="84" rx="5" fill="none" stroke="#7b1fa2" stroke-width="1.4"/>
+<text x="1852" y="676" font-family="'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="12" text-anchor="end" font-weight="bold" fill="#5f6368">Main thermostat</text>
+<rect x="1560" y="746" width="300" height="28" rx="5" fill="none" stroke="#9e9e9e" stroke-width="1.4" stroke-dasharray="5 4"/>
+<text x="1852" y="760" font-family="'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="12" text-anchor="end" font-weight="bold" fill="#5f6368">Belimo aux (planned)</text>
+<text x="1560" y="796" font-family="'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="11.5" text-anchor="start" font-weight="normal" fill="#5f6368">Each source switches 24 VAC R onto its call wire → coil A1.</text>
+<text x="1560" y="812" font-family="'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="11.5" text-anchor="start" font-weight="normal" fill="#5f6368">Coil A2 → C. Thermostat R/C source: verify</text>
+<text x="1560" y="828" font-family="'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="11.5" text-anchor="start" font-weight="normal" fill="#5f6368">(assumed the Unico SCB 24 VAC).</text>
+<text x="1290" y="820" font-family="'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="11.5" text-anchor="start" font-weight="bold" fill="#1f6fd1">10 input relays: DIN-rail, 24 VAC coil, SPDT.</text>
+<text x="1290" y="836" font-family="'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="11.5" text-anchor="start" font-weight="normal" fill="#1f6fd1">Inputs active HIGH (INPUT_PULLDOWN);</text>
+<text x="1290" y="852" font-family="'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="11.5" text-anchor="start" font-weight="normal" fill="#1f6fd1">contacts carry +3V3 only.</text>
+<polyline points="1158,790 1208,790 1208,968 1290,968" fill="none" stroke="#e65100" stroke-width="2.2" stroke-dasharray="6 4" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="1216" y="900" font-family="Consolas, 'DejaVu Sans Mono', monospace" font-size="10.5" text-anchor="start" font-weight="normal" fill="#e65100">main_damper_close</text>
+<rect x="1290" y="920" width="180" height="110" rx="4" fill="#ffffff" stroke="#9e9e9e" stroke-width="1.5" stroke-dasharray="5 4"/>
+<text x="1380.0" y="938" font-family="'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="11.5" text-anchor="middle" font-weight="bold" fill="#1a1a1a">single relay module, SPDT</text>
+<text x="1380.0" y="953" font-family="'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="11" text-anchor="middle" font-weight="normal" fill="#5f6368" font-style="italic">(planned)</text>
+<text x="1296" y="972" font-family="Consolas, 'DejaVu Sans Mono', monospace" font-size="10" text-anchor="start" font-weight="normal" fill="#5f6368">IN</text>
+<text x="1296" y="994" font-family="Consolas, 'DejaVu Sans Mono', monospace" font-size="9.5" text-anchor="start" font-weight="normal" fill="#5f6368">VCC</text>
+<line x1="1290" y1="990" x2="1270" y2="990" stroke="#1f6fd1" stroke-width="1.6" stroke-linecap="round"/>
+<rect x="1230.4" y="981" width="37.6" height="18" rx="9" fill="#fff" stroke="#1f6fd1" stroke-width="1.6"/>
+<text x="1249.2" y="994.5" font-family="Consolas, 'DejaVu Sans Mono', monospace" font-size="11.5" text-anchor="middle" font-weight="bold" fill="#1f6fd1">+3V3</text>
+<text x="1296" y="1008" font-family="Consolas, 'DejaVu Sans Mono', monospace" font-size="9.5" text-anchor="start" font-weight="normal" fill="#5f6368">JD-VCC</text>
+<line x1="1290" y1="1004" x2="1270" y2="1004" stroke="#c62828" stroke-width="1.6" stroke-linecap="round"/>
+<rect x="1237.8" y="995" width="30.200000000000003" height="18" rx="9" fill="#fff" stroke="#c62828" stroke-width="1.6"/>
+<text x="1252.8999999999999" y="1008.5" font-family="Consolas, 'DejaVu Sans Mono', monospace" font-size="11.5" text-anchor="middle" font-weight="bold" fill="#c62828">+5V</text>
+<text x="1296" y="1022" font-family="Consolas, 'DejaVu Sans Mono', monospace" font-size="9.5" text-anchor="start" font-weight="normal" fill="#5f6368">GND</text>
+<line x1="1290" y1="1018" x2="1270" y2="1018" stroke="#212121" stroke-width="1.6" stroke-linecap="round"/>
+<rect x="1237.8" y="1009" width="30.200000000000003" height="18" rx="9" fill="#fff" stroke="#212121" stroke-width="1.6"/>
+<text x="1252.8999999999999" y="1022.5" font-family="Consolas, 'DejaVu Sans Mono', monospace" font-size="11.5" text-anchor="middle" font-weight="bold" fill="#212121">GND</text>
+<text x="1464" y="972" font-family="Consolas, 'DejaVu Sans Mono', monospace" font-size="10" text-anchor="end" font-weight="normal" fill="#5f6368">COM</text>
+<text x="1464" y="994" font-family="Consolas, 'DejaVu Sans Mono', monospace" font-size="10" text-anchor="end" font-weight="normal" fill="#5f6368">NC</text>
+<text x="1464" y="1016" font-family="Consolas, 'DejaVu Sans Mono', monospace" font-size="10" text-anchor="end" font-weight="normal" fill="#5f6368">NO</text>
+<rect x="1590" y="910" width="300" height="130" rx="5" fill="#ffffff" stroke="#9e9e9e" stroke-width="1.5" stroke-dasharray="5 4"/>
+<text x="1740" y="930" font-family="'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="13" text-anchor="middle" font-weight="bold" fill="#1a1a1a">Belimo LMB24-3-T actuator</text>
+<text x="1740" y="946" font-family="'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="11.5" text-anchor="middle" font-weight="normal" fill="#5f6368">main-house trunk damper (planned)</text>
+<polyline points="1470,968 1530,968" fill="none" stroke="#7b1fa2" stroke-width="2.2" stroke-dasharray="6 4" stroke-linejoin="round" stroke-linecap="round"/>
+<rect x="1532" y="959" width="59.800000000000004" height="18" rx="9" fill="#fff" stroke="#7b1fa2" stroke-width="1.6"/>
+<text x="1561.9" y="972.5" font-family="Consolas, 'DejaVu Sans Mono', monospace" font-size="11.5" text-anchor="middle" font-weight="bold" fill="#7b1fa2">24VAC R</text>
+<line x1="1470" y1="990" x2="1590" y2="990" stroke="#7b1fa2" stroke-width="2.2" stroke-dasharray="6 4" stroke-linecap="round"/>
+<line x1="1470" y1="1012" x2="1590" y2="1012" stroke="#7b1fa2" stroke-width="2.2" stroke-dasharray="6 4" stroke-linecap="round"/>
+<text x="1598" y="994" font-family="'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="11.5" text-anchor="start" font-weight="normal" fill="#7b1fa2">drive OPEN terminal (relay off)</text>
+<text x="1598" y="1016" font-family="'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="11.5" text-anchor="start" font-weight="normal" fill="#7b1fa2">drive CLOSE terminal (relay on)</text>
+<text x="1598" y="1032" font-family="'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="11.5" text-anchor="start" font-weight="normal" fill="#7b1fa2">wire 1 (common) → 24 VAC C · fail-open</text>
+<text x="1590" y="1058" font-family="'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="11.5" text-anchor="start" font-weight="normal" fill="#5f6368">Set the 0/1 switch so the NC side opens. ~95 s travel.</text>
+<text x="1590" y="1074" font-family="'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="11.5" text-anchor="start" font-weight="normal" fill="#5f6368">S2A switch (above) feeds input D1.</text>
+<rect x="470" y="392" width="160" height="388" rx="6" fill="#ffffff" stroke="#5f6368" stroke-width="1.5"/>
+<text x="550.0" y="386" font-family="'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="13" text-anchor="middle" font-weight="bold" fill="#1a1a1a">8-ch 5 V relay board (opto)</text>
+<text x="624" y="416" font-family="Consolas, 'DejaVu Sans Mono', monospace" font-size="9.5" text-anchor="end" font-weight="normal" fill="#5f6368">IN</text>
+<text x="478" y="410" font-family="Consolas, 'DejaVu Sans Mono', monospace" font-size="9.5" text-anchor="start" font-weight="normal" fill="#5f6368">COM</text>
+<text x="478" y="421" font-family="Consolas, 'DejaVu Sans Mono', monospace" font-size="9.5" text-anchor="start" font-weight="normal" fill="#5f6368">NO</text>
+<text x="558.0" y="416" font-family="Consolas, 'DejaVu Sans Mono', monospace" font-size="10.5" text-anchor="middle" font-weight="normal" fill="#e65100">high_cool</text>
+<line x1="630" y1="412" x2="648" y2="412" stroke="#e65100" stroke-width="2.2" stroke-linecap="round"/>
+<rect x="650" y="403" width="30.200000000000003" height="18" rx="9" fill="#fff" stroke="#e65100" stroke-width="1.6"/>
+<text x="665.1" y="416.5" font-family="Consolas, 'DejaVu Sans Mono', monospace" font-size="11.5" text-anchor="middle" font-weight="bold" fill="#e65100">D11</text>
+<line x1="440" y1="407" x2="470" y2="407" stroke="#7b1fa2" stroke-width="1.6" stroke-linecap="round"/>
+<circle cx="440" cy="407" r="3" fill="#7b1fa2"/>
+<line x1="470" y1="417" x2="262" y2="417" stroke="#7b1fa2" stroke-width="2.2" stroke-linecap="round"/>
+<text x="624" y="444" font-family="Consolas, 'DejaVu Sans Mono', monospace" font-size="9.5" text-anchor="end" font-weight="normal" fill="#5f6368">IN</text>
+<text x="478" y="438" font-family="Consolas, 'DejaVu Sans Mono', monospace" font-size="9.5" text-anchor="start" font-weight="normal" fill="#5f6368">COM</text>
+<text x="478" y="449" font-family="Consolas, 'DejaVu Sans Mono', monospace" font-size="9.5" text-anchor="start" font-weight="normal" fill="#5f6368">NO</text>
+<text x="558.0" y="444" font-family="Consolas, 'DejaVu Sans Mono', monospace" font-size="10.5" text-anchor="middle" font-weight="normal" fill="#e65100">low_cool</text>
+<line x1="630" y1="440" x2="648" y2="440" stroke="#e65100" stroke-width="2.2" stroke-linecap="round"/>
+<rect x="650" y="431" width="30.200000000000003" height="18" rx="9" fill="#fff" stroke="#e65100" stroke-width="1.6"/>
+<text x="665.1" y="444.5" font-family="Consolas, 'DejaVu Sans Mono', monospace" font-size="11.5" text-anchor="middle" font-weight="bold" fill="#e65100">D12</text>
+<line x1="440" y1="435" x2="470" y2="435" stroke="#7b1fa2" stroke-width="1.6" stroke-linecap="round"/>
+<circle cx="440" cy="435" r="3" fill="#7b1fa2"/>
+<line x1="470" y1="445" x2="262" y2="445" stroke="#7b1fa2" stroke-width="2.2" stroke-linecap="round"/>
+<text x="624" y="472" font-family="Consolas, 'DejaVu Sans Mono', monospace" font-size="9.5" text-anchor="end" font-weight="normal" fill="#5f6368">IN</text>
+<text x="478" y="466" font-family="Consolas, 'DejaVu Sans Mono', monospace" font-size="9.5" text-anchor="start" font-weight="normal" fill="#5f6368">COM</text>
+<text x="478" y="477" font-family="Consolas, 'DejaVu Sans Mono', monospace" font-size="9.5" text-anchor="start" font-weight="normal" fill="#5f6368">NO</text>
+<text x="558.0" y="472" font-family="Consolas, 'DejaVu Sans Mono', monospace" font-size="10.5" text-anchor="middle" font-weight="normal" fill="#e65100">high_heat</text>
+<line x1="630" y1="468" x2="648" y2="468" stroke="#e65100" stroke-width="2.2" stroke-linecap="round"/>
+<rect x="650" y="459" width="30.200000000000003" height="18" rx="9" fill="#fff" stroke="#e65100" stroke-width="1.6"/>
+<text x="665.1" y="472.5" font-family="Consolas, 'DejaVu Sans Mono', monospace" font-size="11.5" text-anchor="middle" font-weight="bold" fill="#e65100">D13</text>
+<line x1="440" y1="463" x2="470" y2="463" stroke="#7b1fa2" stroke-width="1.6" stroke-linecap="round"/>
+<circle cx="440" cy="463" r="3" fill="#7b1fa2"/>
+<line x1="470" y1="473" x2="262" y2="473" stroke="#7b1fa2" stroke-width="2.2" stroke-linecap="round"/>
+<text x="624" y="654" font-family="Consolas, 'DejaVu Sans Mono', monospace" font-size="9.5" text-anchor="end" font-weight="normal" fill="#5f6368">IN</text>
+<text x="478" y="648" font-family="Consolas, 'DejaVu Sans Mono', monospace" font-size="9.5" text-anchor="start" font-weight="normal" fill="#5f6368">COM</text>
+<text x="478" y="659" font-family="Consolas, 'DejaVu Sans Mono', monospace" font-size="9.5" text-anchor="start" font-weight="normal" fill="#5f6368">NO</text>
+<text x="558.0" y="654" font-family="Consolas, 'DejaVu Sans Mono', monospace" font-size="10.5" text-anchor="middle" font-weight="normal" fill="#e65100">reversing_valve</text>
+<line x1="782" y1="650" x2="630" y2="650" stroke="#e65100" stroke-width="2.2" stroke-linecap="round"/>
+<line x1="440" y1="645" x2="470" y2="645" stroke="#7b1fa2" stroke-width="1.6" stroke-linecap="round"/>
+<circle cx="440" cy="645" r="3" fill="#7b1fa2"/>
+<line x1="470" y1="655" x2="262" y2="655" stroke="#7b1fa2" stroke-width="2.2" stroke-linecap="round"/>
+<text x="624" y="682" font-family="Consolas, 'DejaVu Sans Mono', monospace" font-size="9.5" text-anchor="end" font-weight="normal" fill="#5f6368">IN</text>
+<text x="478" y="676" font-family="Consolas, 'DejaVu Sans Mono', monospace" font-size="9.5" text-anchor="start" font-weight="normal" fill="#5f6368">COM</text>
+<text x="478" y="687" font-family="Consolas, 'DejaVu Sans Mono', monospace" font-size="9.5" text-anchor="start" font-weight="normal" fill="#5f6368">NO</text>
+<text x="558.0" y="682" font-family="Consolas, 'DejaVu Sans Mono', monospace" font-size="10.5" text-anchor="middle" font-weight="normal" fill="#e65100">theater_damper</text>
+<line x1="782" y1="678" x2="630" y2="678" stroke="#e65100" stroke-width="2.2" stroke-linecap="round"/>
+<line x1="440" y1="673" x2="470" y2="673" stroke="#7b1fa2" stroke-width="1.6" stroke-linecap="round"/>
+<circle cx="440" cy="673" r="3" fill="#7b1fa2"/>
+<line x1="470" y1="683" x2="262" y2="683" stroke="#7b1fa2" stroke-width="2.2" stroke-linecap="round"/>
+<text x="624" y="710" font-family="Consolas, 'DejaVu Sans Mono', monospace" font-size="9.5" text-anchor="end" font-weight="normal" fill="#5f6368">IN</text>
+<text x="478" y="704" font-family="Consolas, 'DejaVu Sans Mono', monospace" font-size="9.5" text-anchor="start" font-weight="normal" fill="#5f6368">COM</text>
+<text x="478" y="715" font-family="Consolas, 'DejaVu Sans Mono', monospace" font-size="9.5" text-anchor="start" font-weight="normal" fill="#5f6368">NO</text>
+<text x="558.0" y="710" font-family="Consolas, 'DejaVu Sans Mono', monospace" font-size="10.5" text-anchor="middle" font-weight="normal" fill="#e65100">downstairs_damper</text>
+<line x1="782" y1="706" x2="630" y2="706" stroke="#e65100" stroke-width="2.2" stroke-linecap="round"/>
+<line x1="440" y1="701" x2="470" y2="701" stroke="#7b1fa2" stroke-width="1.6" stroke-linecap="round"/>
+<circle cx="440" cy="701" r="3" fill="#7b1fa2"/>
+<line x1="470" y1="711" x2="262" y2="711" stroke="#7b1fa2" stroke-width="2.2" stroke-linecap="round"/>
+<text x="624" y="738" font-family="Consolas, 'DejaVu Sans Mono', monospace" font-size="9.5" text-anchor="end" font-weight="normal" fill="#5f6368">IN</text>
+<text x="478" y="732" font-family="Consolas, 'DejaVu Sans Mono', monospace" font-size="9.5" text-anchor="start" font-weight="normal" fill="#5f6368">COM</text>
+<text x="478" y="743" font-family="Consolas, 'DejaVu Sans Mono', monospace" font-size="9.5" text-anchor="start" font-weight="normal" fill="#5f6368">NO</text>
+<text x="558.0" y="738" font-family="Consolas, 'DejaVu Sans Mono', monospace" font-size="10.5" text-anchor="middle" font-weight="normal" fill="#e65100">vent_open</text>
+<line x1="782" y1="734" x2="630" y2="734" stroke="#e65100" stroke-width="2.2" stroke-linecap="round"/>
+<line x1="440" y1="729" x2="470" y2="729" stroke="#7b1fa2" stroke-width="1.6" stroke-linecap="round"/>
+<circle cx="440" cy="729" r="3" fill="#7b1fa2"/>
+<line x1="470" y1="739" x2="262" y2="739" stroke="#7b1fa2" stroke-width="2.2" stroke-linecap="round"/>
+<text x="624" y="766" font-family="Consolas, 'DejaVu Sans Mono', monospace" font-size="9.5" text-anchor="end" font-weight="normal" fill="#5f6368">IN</text>
+<text x="478" y="760" font-family="Consolas, 'DejaVu Sans Mono', monospace" font-size="9.5" text-anchor="start" font-weight="normal" fill="#5f6368">COM</text>
+<text x="478" y="771" font-family="Consolas, 'DejaVu Sans Mono', monospace" font-size="9.5" text-anchor="start" font-weight="normal" fill="#5f6368">NO</text>
+<text x="558.0" y="766" font-family="Consolas, 'DejaVu Sans Mono', monospace" font-size="10.5" text-anchor="middle" font-weight="normal" fill="#e65100">dehumidifier_on</text>
+<line x1="782" y1="762" x2="630" y2="762" stroke="#e65100" stroke-width="2.2" stroke-linecap="round"/>
+<line x1="440" y1="757" x2="470" y2="757" stroke="#7b1fa2" stroke-width="1.6" stroke-linecap="round"/>
+<circle cx="440" cy="757" r="3" fill="#7b1fa2"/>
+<line x1="470" y1="767" x2="262" y2="767" stroke="#7b1fa2" stroke-width="2.2" stroke-linecap="round"/>
+<line x1="782" y1="496" x2="630" y2="496" stroke="#1f6fd1" stroke-width="2.2" stroke-linecap="round"/>
+<text x="624" y="500" font-family="Consolas, 'DejaVu Sans Mono', monospace" font-size="10" text-anchor="end" font-weight="normal" fill="#5f6368">VCC</text>
+<text x="480" y="500" font-family="Consolas, 'DejaVu Sans Mono', monospace" font-size="10.5" text-anchor="start" font-weight="bold" fill="#1f6fd1">← +3V3</text>
+<line x1="782" y1="524" x2="630" y2="524" stroke="#c62828" stroke-width="2.2" stroke-linecap="round"/>
+<text x="624" y="528" font-family="Consolas, 'DejaVu Sans Mono', monospace" font-size="10" text-anchor="end" font-weight="normal" fill="#5f6368">JD-VCC</text>
+<text x="480" y="528" font-family="Consolas, 'DejaVu Sans Mono', monospace" font-size="10.5" text-anchor="start" font-weight="bold" fill="#c62828">← +5V</text>
+<line x1="782" y1="552" x2="630" y2="552" stroke="#212121" stroke-width="2.2" stroke-linecap="round"/>
+<text x="624" y="556" font-family="Consolas, 'DejaVu Sans Mono', monospace" font-size="10" text-anchor="end" font-weight="normal" fill="#5f6368">GND</text>
+<text x="480" y="556" font-family="Consolas, 'DejaVu Sans Mono', monospace" font-size="10.5" text-anchor="start" font-weight="bold" fill="#212121">← GND</text>
+<circle cx="750" cy="496" r="3.5" fill="#1f6fd1"/>
+<line x1="750" y1="496" x2="750" y2="476" stroke="#1f6fd1" stroke-width="2.2" stroke-linecap="round"/>
+<rect x="716" y="457" width="37.6" height="18" rx="9" fill="#fff" stroke="#1f6fd1" stroke-width="1.6"/>
+<text x="734.8" y="470.5" font-family="Consolas, 'DejaVu Sans Mono', monospace" font-size="11.5" text-anchor="middle" font-weight="bold" fill="#1f6fd1">+3V3</text>
+<line x1="782" y1="608" x2="730" y2="608" stroke="#ef6c00" stroke-width="2.2" stroke-linecap="round"/>
+<rect x="690.4" y="599" width="37.6" height="18" rx="9" fill="#fff" stroke="#ef6c00" stroke-width="1.6"/>
+<text x="709.1999999999999" y="612.5" font-family="Consolas, 'DejaVu Sans Mono', monospace" font-size="11.5" text-anchor="middle" font-weight="bold" fill="#ef6c00">+12V</text>
+<line x1="782" y1="580" x2="730" y2="580" stroke="#212121" stroke-width="2.2" stroke-linecap="round"/>
+<rect x="697.8" y="571" width="30.200000000000003" height="18" rx="9" fill="#fff" stroke="#212121" stroke-width="1.6"/>
+<text x="712.9" y="584.5" font-family="Consolas, 'DejaVu Sans Mono', monospace" font-size="11.5" text-anchor="middle" font-weight="bold" fill="#212121">GND</text>
+<line x1="440" y1="395" x2="440" y2="852" stroke="#7b1fa2" stroke-width="2.6" stroke-linecap="round"/>
+<rect x="350.2" y="375" width="59.800000000000004" height="18" rx="9" fill="#fff" stroke="#7b1fa2" stroke-width="1.6"/>
+<text x="380.09999999999997" y="388.5" font-family="Consolas, 'DejaVu Sans Mono', monospace" font-size="11.5" text-anchor="middle" font-weight="bold" fill="#7b1fa2">24VAC R</text>
+<polyline points="782,790 660,790 660,852 630,852" fill="none" stroke="#e65100" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/>
+<rect x="470" y="830" width="160" height="44" rx="4" fill="#ffffff" stroke="#5f6368" stroke-width="1.5"/>
+<text x="558.0" y="846" font-family="'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="10.5" text-anchor="middle" font-weight="normal" fill="#1a1a1a">single relay module</text>
+<text x="558.0" y="861" font-family="Consolas, 'DejaVu Sans Mono', monospace" font-size="10.5" text-anchor="middle" font-weight="normal" fill="#e65100">fan_on</text>
+<text x="624" y="856" font-family="Consolas, 'DejaVu Sans Mono', monospace" font-size="9.5" text-anchor="end" font-weight="normal" fill="#5f6368">IN</text>
+<text x="630" y="888" font-family="'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="10.5" text-anchor="end" font-weight="normal" fill="#5f6368">power: same as relay board</text>
+<line x1="440" y1="847" x2="470" y2="847" stroke="#7b1fa2" stroke-width="1.6" stroke-linecap="round"/>
+<circle cx="440" cy="847" r="3" fill="#7b1fa2"/>
+<line x1="470" y1="857" x2="262" y2="857" stroke="#7b1fa2" stroke-width="2.2" stroke-linecap="round"/>
+<text x="440" y="912" font-family="'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="11.5" text-anchor="start" font-weight="bold" fill="#e65100">Outputs: active HIGH (pin HIGH = relay on).</text>
+<text x="440" y="928" font-family="'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="11.5" text-anchor="start" font-weight="normal" fill="#e65100">Relay modules must trigger on HIGH — verify.</text>
+<rect x="40" y="392" width="222" height="280" rx="6" fill="#ffffff" stroke="#7b1fa2" stroke-width="1.5"/>
+<text x="50" y="412" font-family="'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="14" text-anchor="start" font-weight="bold" fill="#1a1a1a">Unico SCB</text>
+<text x="50" y="428" font-family="'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="11" text-anchor="start" font-weight="normal" fill="#5f6368">thermostat terminal block</text>
+<text x="252" y="421" font-family="Consolas, 'DejaVu Sans Mono', monospace" font-size="13" text-anchor="end" font-weight="bold" fill="#7b1fa2">Y2</text>
+<text x="252" y="449" font-family="Consolas, 'DejaVu Sans Mono', monospace" font-size="13" text-anchor="end" font-weight="bold" fill="#7b1fa2">Y1</text>
+<text x="252" y="477" font-family="Consolas, 'DejaVu Sans Mono', monospace" font-size="13" text-anchor="end" font-weight="bold" fill="#7b1fa2">W/W2</text>
+<text x="252" y="659" font-family="Consolas, 'DejaVu Sans Mono', monospace" font-size="13" text-anchor="end" font-weight="bold" fill="#7b1fa2">O/B</text>
+<text x="50" y="504" font-family="Consolas, 'DejaVu Sans Mono', monospace" font-size="12" text-anchor="start" font-weight="normal" fill="#7b1fa2">R  → 24VAC R bus</text>
+<text x="50" y="522" font-family="Consolas, 'DejaVu Sans Mono', monospace" font-size="11" text-anchor="start" font-weight="normal" fill="#7b1fa2">C  → 24VAC C (loads, input coils)</text>
+<text x="50" y="546" font-family="Consolas, 'DejaVu Sans Mono', monospace" font-size="11" text-anchor="start" font-weight="normal" fill="#5f6368">S2 ← proposed D20 relay</text>
+<text x="50" y="566" font-family="'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="11" text-anchor="start" font-weight="bold" fill="#5f6368">SCB outputs:</text>
+<text x="50" y="581" font-family="'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="11" text-anchor="start" font-weight="normal" fill="#5f6368">Y1, Y2, O/B → Bosch BOVA-60</text>
+<text x="50" y="596" font-family="'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="11" text-anchor="start" font-weight="normal" fill="#5f6368">S1 (+fan proving) → heater stg 1</text>
+<text x="50" y="611" font-family="'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="11" text-anchor="start" font-weight="normal" fill="#5f6368">S2 → heater stg 2+3 (jumper, as</text>
+<text x="50" y="626" font-family="'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="11" text-anchor="start" font-weight="normal" fill="#5f6368">  found); to do: remove jumper,</text>
+<text x="50" y="641" font-family="'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="11" text-anchor="start" font-weight="normal" fill="#5f6368">  wire SCB S3 out (rule S8)</text>
+<rect x="40" y="671" width="222" height="24" rx="3" fill="#ffffff" stroke="#7b1fa2" stroke-width="1.5"/>
+<text x="48" y="687" font-family="'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="11.5" text-anchor="start" font-weight="bold" fill="#1a1a1a">Theater zone damper</text>
+<text x="254" y="687" font-family="'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="10" text-anchor="end" font-weight="normal" fill="#5f6368">on = open</text>
+<rect x="40" y="699" width="222" height="24" rx="3" fill="#ffffff" stroke="#7b1fa2" stroke-width="1.5"/>
+<text x="48" y="715" font-family="'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="11.5" text-anchor="start" font-weight="bold" fill="#1a1a1a">Downstairs zone damper</text>
+<text x="254" y="715" font-family="'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="10" text-anchor="end" font-weight="normal" fill="#5f6368">on = open</text>
+<rect x="40" y="727" width="222" height="24" rx="3" fill="#ffffff" stroke="#7b1fa2" stroke-width="1.5"/>
+<text x="48" y="743" font-family="'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="11.5" text-anchor="start" font-weight="bold" fill="#1a1a1a">Fresh-air vent actuator</text>
+<text x="254" y="743" font-family="'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="10" text-anchor="end" font-weight="normal" fill="#5f6368">on = open</text>
+<rect x="40" y="755" width="222" height="24" rx="3" fill="#ffffff" stroke="#7b1fa2" stroke-width="1.5"/>
+<text x="48" y="771" font-family="'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="11.5" text-anchor="start" font-weight="bold" fill="#1a1a1a">Dehumidifier control</text>
+<text x="254" y="771" font-family="'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="10" text-anchor="end" font-weight="normal" fill="#5f6368">on = on</text>
+<text x="40" y="796" font-family="'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="11" text-anchor="start" font-weight="normal" fill="#5f6368">Load returns → 24 VAC C. Load voltages: verify</text>
+<text x="40" y="810" font-family="'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="11" text-anchor="start" font-weight="normal" fill="#5f6368">(docs say relays switch 24 VAC control circuits).</text>
+<rect x="40" y="845" width="222" height="24" rx="3" fill="#ffffff" stroke="#7b1fa2" stroke-width="1.5"/>
+<text x="48" y="861" font-family="'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="11.5" text-anchor="start" font-weight="bold" fill="#1a1a1a">Unico SCB</text>
+<text x="252" y="862" font-family="Consolas, 'DejaVu Sans Mono', monospace" font-size="13" text-anchor="end" font-weight="bold" fill="#7b1fa2">G</text>
+<line x1="20" y1="1080" x2="1980" y2="1080" stroke="#cfd8dc" stroke-width="1.5"/>
+<text x="30" y="1104" font-family="'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="17" text-anchor="start" font-weight="bold" fill="#1a1a1a">Power, USB and sensor bus (Linux side)</text>
+<rect x="40" y="1130" width="200" height="70" rx="5" fill="#ffffff" stroke="#5f6368" stroke-width="1.5"/>
+<text x="140" y="1154" font-family="'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="13" text-anchor="middle" font-weight="bold" fill="#1a1a1a">12 V DIN-rail PSU</text>
+<text x="140" y="1172" font-family="'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="11" text-anchor="middle" font-weight="normal" fill="#5f6368">Mean Well HDR/DR-30-12, 2 A</text>
+<text x="140" y="1188" font-family="'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="11" text-anchor="middle" font-weight="normal" fill="#5f6368">← AC mains</text>
+<rect x="320" y="1130" width="230" height="70" rx="5" fill="#ffffff" stroke="#5f6368" stroke-width="1.5"/>
+<text x="435" y="1150" font-family="'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="13" text-anchor="middle" font-weight="bold" fill="#1a1a1a">12 V terminal block</text>
+<text x="330" y="1170" font-family="Consolas, 'DejaVu Sans Mono', monospace" font-size="11.5" text-anchor="start" font-weight="bold" fill="#ef6c00">+12V row</text>
+<text x="330" y="1190" font-family="Consolas, 'DejaVu Sans Mono', monospace" font-size="11.5" text-anchor="start" font-weight="bold" fill="#212121">GND row</text>
+<line x1="240" y1="1155" x2="320" y2="1166" stroke="#ef6c00" stroke-width="2.2" stroke-linecap="round"/>
+<line x1="240" y1="1180" x2="320" y2="1186" stroke="#212121" stroke-width="2.2" stroke-linecap="round"/>
+<line x1="550" y1="1166" x2="600" y2="1166" stroke="#ef6c00" stroke-width="2.2" stroke-linecap="round"/>
+<rect x="602" y="1157" width="37.6" height="18" rx="9" fill="#fff" stroke="#ef6c00" stroke-width="1.6"/>
+<text x="620.8" y="1170.5" font-family="Consolas, 'DejaVu Sans Mono', monospace" font-size="11.5" text-anchor="middle" font-weight="bold" fill="#ef6c00">+12V</text>
+<line x1="550" y1="1186" x2="600" y2="1186" stroke="#212121" stroke-width="2.2" stroke-linecap="round"/>
+<rect x="602" y="1177" width="30.200000000000003" height="18" rx="9" fill="#fff" stroke="#212121" stroke-width="1.6"/>
+<text x="617.1" y="1190.5" font-family="Consolas, 'DejaVu Sans Mono', monospace" font-size="11.5" text-anchor="middle" font-weight="bold" fill="#212121">GND</text>
+<text x="320" y="1222" font-family="'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="11.5" text-anchor="start" font-weight="normal" fill="#5f6368">+12V feeds: Uno Q VIN, buck converter, both SHT30 V+, NCD current sensor.</text>
+<text x="320" y="1237" font-family="'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="11.5" text-anchor="start" font-weight="normal" fill="#5f6368">GND row: Uno Q GND, SHT30 V−, RS485 GND, cable shields (this end only).</text>
+<rect x="40" y="1270" width="200" height="54" rx="5" fill="#ffffff" stroke="#5f6368" stroke-width="1.5"/>
+<text x="140" y="1293" font-family="'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="12.5" text-anchor="middle" font-weight="bold" fill="#1a1a1a">12 → 5 V buck (LM2596)</text>
+<text x="140" y="1311" font-family="'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="11" text-anchor="middle" font-weight="normal" fill="#5f6368">from +12V / GND rows</text>
+<rect x="320" y="1260" width="230" height="74" rx="5" fill="#ffffff" stroke="#5f6368" stroke-width="1.5"/>
+<text x="435" y="1282" font-family="'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="13" text-anchor="middle" font-weight="bold" fill="#1a1a1a">Powered USB hub</text>
+<text x="435" y="1300" font-family="'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="11" text-anchor="middle" font-weight="normal" fill="#5f6368">supplies VBUS (Uno Q port is a sink</text>
+<text x="435" y="1314" font-family="'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="11" text-anchor="middle" font-weight="normal" fill="#5f6368">when powered from VIN)</text>
+<line x1="240" y1="1297" x2="320" y2="1297" stroke="#c62828" stroke-width="2.2" stroke-linecap="round"/>
+<text x="280" y="1290" font-family="'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="11" text-anchor="middle" font-weight="bold" fill="#c62828">5 V</text>
+<line x1="550" y1="1285" x2="610" y2="1285" stroke="#546e7a" stroke-width="3" stroke-linecap="round"/>
+<rect x="612" y="1276" width="45.0" height="18" rx="9" fill="#fff" stroke="#546e7a" stroke-width="1.6"/>
+<text x="634.5" y="1289.5" font-family="Consolas, 'DejaVu Sans Mono', monospace" font-size="11.5" text-anchor="middle" font-weight="bold" fill="#546e7a">USB-C</text>
+<text x="700" y="1289" font-family="'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="11.5" text-anchor="start" font-weight="normal" fill="#5f6368">to Uno Q USB-C (upstream)</text>
+<rect x="320" y="1370" width="230" height="58" rx="5" fill="#ffffff" stroke="#5f6368" stroke-width="1.5"/>
+<text x="435" y="1393" font-family="'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="12.5" text-anchor="middle" font-weight="bold" fill="#1a1a1a">USB-RS485 adapter (FTDI)</text>
+<text x="435" y="1411" font-family="Consolas, 'DejaVu Sans Mono', monospace" font-size="11" text-anchor="middle" font-weight="normal" fill="#5f6368">/dev/ttyUSB0 · 9600 baud</text>
+<line x1="435" y1="1334" x2="435" y2="1370" stroke="#546e7a" stroke-width="3" stroke-linecap="round"/>
+<rect x="40" y="1370" width="200" height="58" rx="5" fill="#ffffff" stroke="#5f6368" stroke-width="1.5"/>
+<text x="140" y="1393" font-family="'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="12.5" text-anchor="middle" font-weight="bold" fill="#1a1a1a">Kiosk monitor</text>
+<text x="140" y="1411" font-family="'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="11" text-anchor="middle" font-weight="normal" fill="#5f6368">1920×1080 · HDMI from hub</text>
+<polyline points="370,1334 370,1350 140,1350 140,1370" fill="none" stroke="#546e7a" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="250" y="1346" font-family="'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="10.5" text-anchor="middle" font-weight="normal" fill="#546e7a">DP alt mode → HDMI</text>
+<rect x="700" y="1360" width="220" height="96" rx="5" fill="#ffffff" stroke="#5f6368" stroke-width="1.5"/>
+<text x="810" y="1380" font-family="'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="13" text-anchor="middle" font-weight="bold" fill="#1a1a1a">RS485 terminal block</text>
+<text x="710" y="1404" font-family="Consolas, 'DejaVu Sans Mono', monospace" font-size="11.5" text-anchor="start" font-weight="bold" fill="#00897b">A+ row</text>
+<line x1="550" y1="1400" x2="700" y2="1400" stroke="#00897b" stroke-width="2.2" stroke-linecap="round"/>
+<text x="710" y="1424" font-family="Consolas, 'DejaVu Sans Mono', monospace" font-size="11.5" text-anchor="start" font-weight="bold" fill="#00897b">B− row</text>
+<line x1="550" y1="1420" x2="700" y2="1420" stroke="#00897b" stroke-width="2.2" stroke-dasharray="6 4" stroke-linecap="round"/>
+<text x="710" y="1444" font-family="Consolas, 'DejaVu Sans Mono', monospace" font-size="11.5" text-anchor="start" font-weight="bold" fill="#212121">GND row</text>
+<line x1="550" y1="1440" x2="700" y2="1440" stroke="#212121" stroke-width="2.2" stroke-linecap="round"/>
+<text x="625" y="1472" font-family="'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="11" text-anchor="middle" font-weight="normal" fill="#5f6368">from adapter A+, B−, GND</text>
+<rect x="1000" y="1130" width="430" height="54" rx="5" fill="#ffffff" stroke="#00897b" stroke-width="1.5"/>
+<text x="1010" y="1152" font-family="'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="12.5" text-anchor="start" font-weight="bold" fill="#1a1a1a">Eastron SDM120 · addr 0x03</text>
+<text x="1010" y="1170" font-family="'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="11" text-anchor="start" font-weight="normal" fill="#5f6368">AC system circuit · CT on live · A/B only, AC-powered</text>
+<line x1="980" y1="1157" x2="1000" y2="1157" stroke="#00897b" stroke-width="2.2" stroke-linecap="round"/>
+<rect x="1000" y="1196" width="430" height="54" rx="5" fill="#ffffff" stroke="#00897b" stroke-width="1.5"/>
+<text x="1010" y="1218" font-family="'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="12.5" text-anchor="start" font-weight="bold" fill="#1a1a1a">Eastron SDM120 · addr 0x04</text>
+<text x="1010" y="1236" font-family="'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="11" text-anchor="start" font-weight="normal" fill="#5f6368">Dehumidifier circuit · CT on live · A/B only, AC-powered</text>
+<line x1="980" y1="1223" x2="1000" y2="1223" stroke="#00897b" stroke-width="2.2" stroke-linecap="round"/>
+<rect x="1000" y="1262" width="430" height="54" rx="5" fill="#ffffff" stroke="#00897b" stroke-width="1.5"/>
+<text x="1010" y="1284" font-family="'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="12.5" text-anchor="start" font-weight="bold" fill="#1a1a1a">SHT30 RS485 · addr 0x01 · indoor</text>
+<text x="1010" y="1302" font-family="'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="11" text-anchor="start" font-weight="normal" fill="#5f6368">Red V+ (+12V) · Green V− (GND) · Yellow A+ · Blue B−</text>
+<line x1="980" y1="1289" x2="1000" y2="1289" stroke="#00897b" stroke-width="2.2" stroke-linecap="round"/>
+<rect x="1000" y="1328" width="430" height="54" rx="5" fill="#ffffff" stroke="#00897b" stroke-width="1.5"/>
+<text x="1010" y="1350" font-family="'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="12.5" text-anchor="start" font-weight="bold" fill="#1a1a1a">SHT30 RS485 · addr 0x02 · outdoor</text>
+<text x="1010" y="1368" font-family="'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="11" text-anchor="start" font-weight="normal" fill="#5f6368">same colours · 120 Ω across A+/B− (end of bus)</text>
+<line x1="980" y1="1355" x2="1000" y2="1355" stroke="#00897b" stroke-width="2.2" stroke-linecap="round"/>
+<line x1="980" y1="1157" x2="980" y2="1420" stroke="#00897b" stroke-width="4" stroke-linecap="round"/>
+<line x1="920" y1="1420" x2="980" y2="1420" stroke="#00897b" stroke-width="4" stroke-linecap="round"/>
+<text x="930" y="1440" font-family="'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="11" text-anchor="start" font-weight="bold" fill="#00897b">bus: A+, B−, GND</text>
+<text x="930" y="1456" font-family="'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="11" text-anchor="start" font-weight="normal" fill="#5f6368">(SDM120: A, B only)</text>
+<rect x="1470" y="1130" width="260" height="86" rx="5" fill="#ffffff" stroke="#546e7a" stroke-width="1.5"/>
+<text x="1480" y="1152" font-family="'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="12.5" text-anchor="start" font-weight="bold" fill="#1a1a1a">NCD Wi-Fi current sensor</text>
+<text x="1480" y="1170" font-family="'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="11" text-anchor="start" font-weight="normal" fill="#5f6368">house main · CT clamp</text>
+<text x="1480" y="1186" font-family="'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="11" text-anchor="start" font-weight="normal" fill="#5f6368">power from +12V row</text>
+<text x="1480" y="1202" font-family="'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="11" text-anchor="start" font-weight="normal" fill="#5f6368">data: Wi-Fi → MQTT (no wires)</text>
+<rect x="1470" y="1230" width="260" height="70" rx="5" fill="#ffffff" stroke="#546e7a" stroke-width="1.5"/>
+<text x="1480" y="1252" font-family="'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="12.5" text-anchor="start" font-weight="bold" fill="#1a1a1a">Uno Q Wi-Fi (WCBN3536A)</text>
+<text x="1480" y="1270" font-family="'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="11" text-anchor="start" font-weight="normal" fill="#5f6368">HMI :8000, local MQTT,</text>
+<text x="1480" y="1286" font-family="'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="11" text-anchor="start" font-weight="normal" fill="#5f6368">cloud MQTT status</text>
+<rect x="30" y="1496" width="1000" height="116" rx="6" fill="#ffffff" stroke="#c62828" stroke-width="1.5"/>
+<text x="44" y="1516" font-family="'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="13" text-anchor="start" font-weight="bold" fill="#c62828">⚠ Safety notes</text>
+<text x="44" y="1536" font-family="'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="12" text-anchor="start" font-weight="normal" fill="#1a1a1a">• Never put 5 V (or 24 VAC) on an MCU pin. Input relay contacts switch the Uno Q +3V3 only.</text>
+<text x="44" y="1554" font-family="'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="12" text-anchor="start" font-weight="normal" fill="#1a1a1a">• A0/A1 (D14/D15) are not 5 V tolerant: keep the relay board's logic VCC at +3V3.</text>
+<text x="44" y="1572" font-family="'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="12" text-anchor="start" font-weight="normal" fill="#1a1a1a">• Do not power from VIN and USB-C at the same time (USB-C carries data through the hub only).</text>
+<text x="44" y="1590" font-family="'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="12" text-anchor="start" font-weight="normal" fill="#1a1a1a">• Relay coils draw from the Uno Q +5V; if the board browns out, give JD-VCC its own 5 V supply.</text>
+<text x="44" y="1608" font-family="'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="12" text-anchor="start" font-weight="normal" fill="#1a1a1a">• JCTL connector pins are 1.8 V logic — not used here.</text>
+<text x="1970" y="1644" font-family="'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="11" text-anchor="end" font-weight="normal" fill="#5f6368">docs/wiring-diagram.svg · generated 2026-11-29 · source: tools/gen_wiring_diagram.py</text>
+</svg>

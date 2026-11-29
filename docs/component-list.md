@@ -47,7 +47,7 @@ against the specific module's datasheet, OEMs occasionally swap colors):
 | Yellow     | A+ (RS485 data positive)|
 | Blue       | B- (RS485 data negative)|
 
-See `docs/system-design.md` §4b–4c for the full wiring diagram.
+See `docs/wiring-diagram.svg` for the full wiring diagram and `docs/system-design.md` §4b–4c for bus details.
 
 ---
 
