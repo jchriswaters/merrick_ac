@@ -77,9 +77,37 @@ not confirmed**: check the heater's nameplate or wiring diagram.
 |-------|------------------------------|------------------|-----------------|---------------------------|
 | S1 | W / W2 | ~5 kW | ~17,000 BTU/h | Waits for blower at full speed (fan proving). |
 | S2 | S2 | ~5 kW | ~17,000 BTU/h | Needs S1 present. Does not start the blower. |
-| S3 | S3 | ~5 kW | ~17,000 BTU/h | Only while Y1 or Y2 is present (heat pump running). Does not start the blower. |
+| S3 | S3 | ~5 kW | ~17,000 BTU/h | Passes through an NC relay that opens whenever Y1 or Y2 is present, so stage 3 is **blocked while the heat pump runs**. Does not start the blower. |
 | All three | E | 15 kW | ~51,200 BTU/h | Bypasses staging. |
 | Defrost elements | D (from the Bosch) | — | — | Automatic during defrost; not controlled by the controller. |
+
+**Wiring as found (2026-11-28).** Only two signal wires run from the SCB to the
+heater: S1 and S2. Inside the heater, the S2 and S3 terminals are jumpered together.
+The SCB's S3 output (the one behind the lockout relay) is not connected. As found:
+
+| SCB signal | Heater stages | Electric heat |
+|------------|---------------|---------------|
+| S1 | 1 | ~5 kW |
+| S2 | 2 and 3 (through the jumper) | ~10 kW |
+| S1 + S2 | 1, 2 and 3 | ~15 kW, **including while the heat pump runs** |
+
+This bypasses the SCB's stage 3 lockout. **Decision: stage 3 must be locked out
+while the heat pump runs** (safety rule S8, §6), enforced by the SCB's own relay
+rather than by firmware. Required wiring (§8.1):
+
+| Change | Result |
+|--------|--------|
+| Remove the S2–S3 jumper in the heater | S2 turns on stage 2 only (~5 kW) |
+| Run a wire from the SCB's S3 **output** to the heater's S3 terminal | Stage 3 can come on only through the SCB lockout relay |
+| Leave the SCB's S3 thermostat **input** unconnected | The controller never calls stage 3. Electric heat with no heat pump stays a manual job for Unico E (§10, item 4). |
+
+After the change, the most electric heat alongside the heat pump is S1 + S2, about
+10 kW (~34,000 BTU/h).
+
+Before the change, check the heater's wiring diagram for how its E terminal reaches
+the elements, so removing the jumper does not also disable stage 3 on an E call.
+The heater cabinet carries line voltage: switch off its breakers before working on
+the terminal strip.
 
 > `docs/control-logic.md` and `docs/system-design.md` describe the outdoor unit as
 > "Mitsubishi variable speed compressor". The installed outdoor unit is the Bosch
@@ -119,7 +147,7 @@ These are the terminals the controller's relays connect to. From SCB bulletin
 | W1 | Low Heat rate (default 75%) | **No** | **No** | Blower only. Does not heat on a heat pump system. |
 | W / W2 / S1 | High Heat rate (default 100%) | No | **Stage 1 (S1)** | Heater waits for blower at full speed. |
 | S2 | Does not power the blower | No | Stage 2 (S2) | Needs S1 present. |
-| S3 | Does not power the blower | No | Stage 3 (S3) | Through an NC relay; only with Y1 or Y2 present. |
+| S3 | Does not power the blower | No | Stage 3 (S3) | Through an NC relay that opens with Y1 or Y2 present: blocked while the heat pump runs. Not connected on this install as found (§1.0.1). |
 | E | Emergency rate (default 100%) | No | **All elements** | Bypasses staging. |
 | C, R | — | — | — | 24 VAC common and power. |
 
@@ -138,7 +166,7 @@ rates are energized at the same time. This design avoids depending on it (see §
 | O/B | Unico O/B input | Bosch reversing valve |
 | S1 | Unico W/W2 input | Electric heater stage 1 |
 | S2 | Unico S2 input | Electric heater stage 2 |
-| S3 | Unico S3 input | Electric heater stage 3 |
+| S3 | Unico S3 input, through the NC lockout relay (open whenever Y1 or Y2 is on) | Electric heater stage 3. To be wired; see §1.0.1. |
 | E | Unico E input | All electric heater elements |
 | Fan (proving) | Closes once the blower is at full speed | Electric heater enable. The heater will not run without it. |
 | D | Defrost signal from the outdoor unit | Electric heater defrost elements (warms air during defrost) |
@@ -237,7 +265,9 @@ Controller inputs per mode:
 | `downstairs_damper` | D16 (A2) | Downstairs zone damper | Existing |
 | `fan` | D19 (A5) | Unico G | Existing |
 | `main_damper_close` | D0 (proposed) | **New** damper on the main-house trunk | New relay and damper |
-| `heat_stage2` | D1 (proposed, optional) | Unico S2 (electric heat stage 2, ~5 kW) | New relay, only if stage 1 is not enough (see §10). Not planned for the first version. |
+| `heat_stage2` | D1 (proposed, optional) | Unico S2 thermostat input (electric heat stage 2, ~5 kW once the heater's S2–S3 jumper is removed) | New relay, only if stage 1 is not enough (see §10). Not planned for the first version. |
+
+No controller output drives Unico S3 (rule S8).
 
 Spare MCU pins per `docs/system-design.md`: D0, D1 (Serial1 unused), D20/SDA, SCL.
 D11–D19 are all in use; A0–A5 are D14–D19 and are **not** spare, despite the
@@ -293,6 +323,7 @@ Rules the firmware must enforce regardless of the above:
 | S5 | Existing mode-reversal interlock (180 s) and mode-reversal-while-running guard stay. | Compressor protection (`docs/control-logic.md`, safety interlocks 2–3). |
 | S6 | The main-house damper must **fail open**: relay energized = closed. | A controller fault or power loss must not leave the house trunk closed. |
 | S7 | Switching between mode 1 and mode 2/3 while running changes Y1↔Y2 directly, with the dampers changing in the same loop: open the main damper *before or with* the Y1→Y2 change, close it only *after* the Y2→Y1 change. | Avoids a moment of full airflow into 8 outlets. |
+| S8 | Electric heat stage 3 is **never** on while the heat pump runs (Y1 or Y2 on). Enforced in hardware by the SCB's S3 lockout relay; the controller has no output wired to S3. Electric heat alongside the heat pump is limited to S1 + S2 (~10 kW). | Limits supply-air temperature and electrical load when heat pump and electric heat run together. Needs the wiring change in §1.0.1; as found, the heater's S2–S3 jumper bypasses the lockout. |
 
 ---
 
@@ -316,6 +347,9 @@ pressure in cooling), so the controller's Y1/Y2 staging no longer adds anything.
 
 - Motorized damper on the main-house supply trunk, wired fail-open (powered = closed).
 - Relay for `main_damper_close` on D0.
+- **Stage 3 lockout (rule S8):** remove the S2–S3 jumper in the heater and wire the
+  SCB's S3 output to the heater's S3 terminal (§1.0.1). Required before any firmware
+  drives S2, and recommended now, because the jumper already bypasses the lockout.
 - Optional: relay for `heat_stage2` on D1 to Unico S2.
 - Optional: 2–3 always-open dump outlets near downstairs (§3).
 
@@ -371,9 +405,13 @@ Run these on the real system before relying on mode 1:
    dump outlets or raise the Y1 airflow.
 4. **Electric heat.** Energize Y2 + O/B + W2 and confirm the heater stage 1 comes on
    only after the blower reaches full speed (fan proving).
-5. **Damper sequencing.** Switch mode 1 → mode 2 → mode 1 and confirm the main damper
+5. **Stage 3 lockout (rule S8).** After the wiring change, energize Y2 + O/B + W2
+   + S2 and confirm 0 VAC on the heater's S3 terminal (stages 1 and 2 only). Then,
+   with Y1 and Y2 off, put 24 VAC on the SCB's S3 input briefly and confirm 24 VAC
+   reaches the heater's S3, which shows the lockout relay is doing the blocking.
+6. **Damper sequencing.** Switch mode 1 → mode 2 → mode 1 and confirm the main damper
    opens before full airflow and closes after it drops (rule S7).
-6. **Fail-open.** Remove controller power and confirm the main damper opens.
+7. **Fail-open.** Remove controller power and confirm the main damper opens.
 
 ---
 
@@ -383,8 +421,8 @@ Run these on the real system before relying on mode 1:
    downstairs or theater calling heat). Alternative: only downstairs triggers it, and
    the theater is just a bypass.
 2. **Electric heat staging in mode 3.** Proposed: stage 1 only (existing D13 wiring,
-   ~5 kW) for the first version. The heater is 15 kW in 3 stages, so S2 (D1 relay)
-   and S3 remain available if stage 1 proves too little in a hard freeze.
+   ~5 kW) for the first version. If stage 1 proves too little in a hard freeze, add
+   S2 (D1 relay) for ~10 kW. S3 is never used with the heat pump (rule S8).
 3. **Mode 3 trigger.** The requested threshold is outdoor < 10 °F, which in Houston
    means mode 3 almost never runs. Options: keep 10 °F; raise it to around 20 °F; or
    trigger on "not keeping up" (the current `tempRisingFast` flag false for some time)
@@ -401,6 +439,8 @@ Resolved:
   controller is the only owner of electric heat.
 - **Control board.** Unico SCB, 2014.
 - **Electric heater.** 15 kW, 3 stages.
+- **Stage 3 with the heat pump.** Locked out (rule S8), by the SCB's relay after the
+  wiring change in §1.0.1.
 
 ---
 
